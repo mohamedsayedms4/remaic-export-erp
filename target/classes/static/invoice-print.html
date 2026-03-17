@@ -1,0 +1,752 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>طباعة فاتورة — ريماك جروب</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --gold: #c8a84b;
+      --gold-light: #e8c97a;
+      --dark: #1a1a1a;
+      --gray: #666;
+      --light: #f8f8f8;
+      --border: #ddd;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Cairo', sans-serif;
+      background: #e8e8e8;
+      color: var(--dark);
+      direction: rtl;
+    }
+
+    /* ── Print Controls (screen only) ── */
+    .print-controls {
+      position: fixed;
+      top: 16px;
+      left: 16px;
+      display: flex;
+      gap: 8px;
+      z-index: 100;
+    }
+
+    .print-controls button {
+      padding: 10px 20px;
+      border: none;
+      border-radius: 8px;
+      font-family: 'Cairo', sans-serif;
+      font-weight: 700;
+      font-size: 14px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn-print {
+      background: var(--gold);
+      color: #fff;
+    }
+
+    .btn-close {
+      background: #555;
+      color: #fff;
+    }
+
+    .btn-print:hover {
+      background: #b8942a;
+    }
+
+    .btn-close:hover {
+      background: #333;
+    }
+
+    /* ── Invoice Sheet ── */
+    .invoice-page {
+      width: 210mm;
+      min-height: 297mm;
+      margin: 30px auto;
+      background: #fff;
+      box-shadow: 0 4px 30px rgba(0, 0, 0, 0.15);
+      padding: 0;
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* ── Header ── */
+    .invoice-header {
+      background: linear-gradient(135deg, #1a1a1a 0%, #2d2d2d 50%, #1a1a1a 100%);
+      padding: 28px 30px 22px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      position: relative;
+    }
+
+    .invoice-header::after {
+      content: '';
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 4px;
+      background: linear-gradient(90deg, var(--gold), var(--gold-light), var(--gold));
+    }
+
+    .company-info {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .company-logo {
+      width: 70px;
+      height: 70px;
+      object-fit: contain;
+      filter: drop-shadow(0 2px 6px rgba(200, 168, 75, 0.4));
+    }
+
+    .company-text .name {
+      font-size: 22px;
+      font-weight: 900;
+      color: var(--gold-light);
+      line-height: 1.2;
+    }
+
+    .company-text .sub {
+      font-size: 13px;
+      color: #aaa;
+      font-weight: 600;
+    }
+
+    .invoice-title-box {
+      text-align: left;
+      color: #fff;
+    }
+
+    .invoice-title-box .label {
+      font-size: 11px;
+      color: var(--gold);
+      font-weight: 700;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+    }
+
+    .invoice-title-box .number {
+      font-size: 20px;
+      font-weight: 900;
+      color: #fff;
+    }
+
+    .invoice-title-box .date {
+      font-size: 12px;
+      color: #aaa;
+      margin-top: 4px;
+    }
+
+    /* ── Meta Bar ── */
+    .meta-bar {
+      background: var(--light);
+      border-bottom: 2px solid var(--border);
+      padding: 14px 30px;
+      display: flex;
+      gap: 30px;
+      flex-wrap: wrap;
+    }
+
+    .meta-item {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .meta-item .key {
+      font-size: 10px;
+      color: var(--gray);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    .meta-item .val {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--dark);
+    }
+
+    .badge-type {
+      display: inline-block;
+      padding: 2px 10px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 700;
+      background: var(--gold);
+      color: #fff;
+    }
+
+    /* ── Parties ── */
+    .parties {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0;
+      border-bottom: 2px solid var(--border);
+    }
+
+    .party {
+      padding: 16px 30px;
+    }
+
+    .party:first-child {
+      border-left: 1px solid var(--border);
+    }
+
+    .party .party-label {
+      font-size: 10px;
+      font-weight: 800;
+      color: var(--gold);
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .party .party-label::before {
+      content: '';
+      display: inline-block;
+      width: 3px;
+      height: 14px;
+      background: var(--gold);
+      border-radius: 2px;
+    }
+
+    .party .party-name {
+      font-size: 16px;
+      font-weight: 800;
+    }
+
+    .party .party-sub {
+      font-size: 12px;
+      color: var(--gray);
+      margin-top: 2px;
+    }
+
+    /* ── Items Table ── */
+    .items-section {
+      padding: 20px 30px;
+    }
+
+    .section-title {
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--gold);
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .section-title::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: linear-gradient(90deg, var(--gold), transparent);
+    }
+
+    .items-table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    .items-table thead tr {
+      background: linear-gradient(90deg, #1a1a1a, #333);
+      color: #fff;
+    }
+
+    .items-table thead th {
+      padding: 10px 12px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      text-align: right;
+    }
+
+    .items-table thead th:last-child {
+      text-align: left;
+    }
+
+    .items-table tbody tr:nth-child(even) {
+      background: var(--light);
+    }
+
+    .items-table tbody tr:hover {
+      background: #fff8e8;
+    }
+
+    .items-table tbody td {
+      padding: 10px 12px;
+      font-size: 13px;
+      border-bottom: 1px solid var(--border);
+      text-align: right;
+    }
+
+    .items-table tbody td:last-child {
+      text-align: left;
+      font-weight: 700;
+    }
+
+    .items-table tbody td:first-child {
+      font-weight: 700;
+    }
+
+    /* ── Totals ── */
+    .totals-section {
+      padding: 0 30px 20px;
+      display: flex;
+      justify-content: flex-start;
+      gap: 40px;
+    }
+
+    .totals-box {
+      margin-right: auto;
+      min-width: 240px;
+    }
+
+    .total-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 6px 0;
+      border-bottom: 1px dashed var(--border);
+      font-size: 13px;
+    }
+
+    .total-row .lbl {
+      color: var(--gray);
+      font-weight: 600;
+    }
+
+    .total-row .amt {
+      font-weight: 700;
+    }
+
+    .total-grand {
+      display: flex;
+      justify-content: space-between;
+      padding: 10px 12px;
+      background: linear-gradient(135deg, #1a1a1a, #333);
+      border-radius: 8px;
+      margin-top: 8px;
+    }
+
+    .total-grand .lbl {
+      color: var(--gold);
+      font-weight: 800;
+      font-size: 14px;
+    }
+
+    .total-grand .amt {
+      color: #fff;
+      font-weight: 900;
+      font-size: 18px;
+    }
+
+    /* ── Status Stamp ── */
+    .status-stamp {
+      position: absolute;
+      top: 160px;
+      left: 40px;
+      width: 90px;
+      height: 90px;
+      border-radius: 50%;
+      border: 4px solid;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      font-weight: 900;
+      transform: rotate(-20deg);
+      opacity: 0.15;
+    }
+
+    .stamp-PAID {
+      border-color: #22c55e;
+      color: #22c55e;
+    }
+
+    .stamp-PENDING {
+      border-color: #f59e0b;
+      color: #f59e0b;
+    }
+
+    .stamp-CANCELLED {
+      border-color: #ef4444;
+      color: #ef4444;
+    }
+
+    /* ── Notes ── */
+    .notes-section {
+      padding: 0 30px 16px;
+    }
+
+    .notes-box {
+      background: var(--light);
+      border-right: 3px solid var(--gold);
+      padding: 10px 14px;
+      border-radius: 0 6px 6px 0;
+      font-size: 12px;
+      color: var(--gray);
+      line-height: 1.6;
+    }
+
+    /* ── Footer ── */
+    .invoice-footer {
+      margin-top: auto;
+      background: linear-gradient(135deg, #1a1a1a, #2d2d2d);
+      padding: 16px 30px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-top: 3px solid var(--gold);
+    }
+
+    .footer-brand {
+      font-size: 13px;
+      color: var(--gold);
+      font-weight: 800;
+    }
+
+    .footer-brand span {
+      color: #aaa;
+      font-weight: 400;
+    }
+
+    .footer-thanks {
+      font-size: 12px;
+      color: #aaa;
+      font-weight: 600;
+    }
+
+    .footer-qr {
+      width: 50px;
+      height: 50px;
+      background: #fff;
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 8px;
+      color: #666;
+      text-align: center;
+    }
+
+    /* ── Payment Method Badge ── */
+    .pay-badge {
+      display: inline-block;
+      padding: 3px 10px;
+      background: #e8f5e9;
+      color: #2e7d32;
+      border-radius: 12px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    /* ── Print Media ── */
+    @media print {
+      body {
+        background: #fff;
+      }
+
+      .print-controls {
+        display: none !important;
+      }
+
+      .invoice-page {
+        margin: 0;
+        box-shadow: none;
+        width: 100%;
+        min-height: 100vh;
+      }
+
+      @page {
+        size: A4;
+        margin: 0;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- Print Controls -->
+  <div class="print-controls" id="printControls">
+    <button class="btn-print" onclick="window.print()">
+      🖨️ طباعة
+    </button>
+    <button class="btn-close" onclick="window.close()">
+      ✕ إغلاق
+    </button>
+  </div>
+
+  <!-- Invoice Page -->
+  <div class="invoice-page" id="invoicePage">
+
+    <!-- Status Stamp (decorative watermark) -->
+    <div class="status-stamp" id="statusStamp"></div>
+
+    <!-- Header -->
+    <div class="invoice-header">
+      <div class="company-info">
+        <img id="companyLogo" class="company-logo" src="images/logo.png"
+          onerror="this.style.display='none'; document.getElementById('logoFallback').style.display='flex'">
+        <!-- Fallback logo if image not found -->
+        <div id="logoFallback"
+          style="display:none; width:70px; height:70px; background:linear-gradient(135deg,#c8a84b,#8a6a1a); border-radius:50%; align-items:center; justify-content:center; font-size:28px; font-weight:900; color:#fff;">
+          R</div>
+        <div class="company-text">
+          <div class="name">ريماك جروب</div>
+          <div class="sub">للاستيراد والتصدير</div>
+          <div class="sub" style="color:#888; font-size:11px" id="companyPhone"></div>
+        </div>
+      </div>
+      <div class="invoice-title-box">
+        <div class="label">INVOICE</div>
+        <div class="number" id="hdrInvNumber">—</div>
+        <div class="date" id="hdrDate">—</div>
+      </div>
+    </div>
+
+    <!-- Meta Bar -->
+    <div class="meta-bar">
+      <div class="meta-item">
+        <span class="key">نوع الفاتورة</span>
+        <span class="val" id="metaType">—</span>
+      </div>
+      <div class="meta-item">
+        <span class="key">طريقة الدفع</span>
+        <span class="val" id="metaPayment">—</span>
+      </div>
+      <div class="meta-item">
+        <span class="key">العملة</span>
+        <span class="val" id="metaCurrency">—</span>
+      </div>
+      <div class="meta-item">
+        <span class="key">الحالة</span>
+        <span class="val" id="metaStatus">—</span>
+      </div>
+    </div>
+
+    <!-- Parties -->
+    <div class="parties">
+      <div class="party">
+        <div class="party-label">من</div>
+        <div class="party-name" id="fromName">—</div>
+        <div class="party-sub" id="fromSub">—</div>
+      </div>
+      <div class="party">
+        <div class="party-label">إلى</div>
+        <div class="party-name" id="toName">—</div>
+        <div class="party-sub" id="toSub">—</div>
+      </div>
+    </div>
+
+    <!-- Items -->
+    <div class="items-section">
+      <div class="section-title">البنود</div>
+      <table class="items-table">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>الصنف</th>
+            <th>الكمية</th>
+            <th>سعر الوحدة</th>
+            <th>الخصم</th>
+            <th>الإجمالي</th>
+          </tr>
+        </thead>
+        <tbody id="itemsBody">
+          <tr>
+            <td colspan="6" style="text-align:center; color:#aaa; padding:20px;">جاري تحميل البنود...</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Totals -->
+    <div class="totals-section">
+      <div class="totals-box">
+        <div class="total-row"><span class="lbl">المجموع الفرعي</span><span class="amt" id="subtotal">0.00</span></div>
+        <div class="total-row"><span class="lbl">الخصم الإجمالي</span><span class="amt" id="discountAmt"
+            style="color:#ef4444">- 0.00</span></div>
+        <div class="total-grand">
+          <span class="lbl">الإجمالي النهائي</span>
+          <span class="amt"><span id="grandTotal">0.00</span> <span id="grandCurrency"
+              style="font-size:13px; opacity:0.8">EGP</span></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Notes -->
+    <div class="notes-section" id="notesSection" style="display:none">
+      <div class="section-title">ملاحظات</div>
+      <div class="notes-box" id="notesText"></div>
+    </div>
+
+    <!-- Spacer -->
+    <div style="flex:1; min-height:30px;"></div>
+
+    <!-- Footer -->
+    <div class="invoice-footer">
+      <div class="footer-brand">ريماك جروب <br><span>للاستيراد والتصدير</span></div>
+      <div class="footer-thanks">شكراً لتعاملكم معنا 🌟<br><span style="font-size:10px; color:#666"
+          id="footerInvNumber"></span></div>
+      <div class="footer-qr">
+        <div style="line-height:1.3">
+          <div style="font-size:16px">📄</div>
+          <div>فاتورة</div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    const typeMap = {
+      IMPORT: 'استيراد (مورد → مستورد)',
+      WHOLESALE: 'بيع جملة (مستورد → مخزن)',
+      RETAIL_PURCHASE: 'نقل للمحل (مخزن → محل)',
+      RETAIL_SALE: 'بيع قطاعي (محل → عميل)'
+    };
+    const payMap = {
+      CASH: 'نقدي 💵', CREDIT: 'آجل 📋', CHEQUE: 'شيك 📝', TRANSFER: 'تحويل بنكي 🏦'
+    };
+    const statusMap = {
+      PAID: { label: 'مسدد', color: '#22c55e' },
+      PENDING: { label: 'معلق', color: '#f59e0b' },
+      PARTIAL: { label: 'سداد جزئي', color: '#3b82f6' },
+      CANCELLED: { label: 'ملغي', color: '#ef4444' }
+    };
+
+    function fmt(n) {
+      return Number(n || 0).toLocaleString('ar-EG', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function getToken() {
+      return localStorage.getItem('access_token') || sessionStorage.getItem('access_token') || '';
+    }
+
+    async function loadInvoice(id) {
+      const token = getToken();
+      const headers = token ? { Authorization: 'Bearer ' + token } : {};
+      const resp = await fetch('/api/v1/invoices/' + id, { headers });
+      if (!resp.ok) throw new Error('فشل تحميل الفاتورة');
+      return resp.json();
+    }
+
+    function populate(inv) {
+      // Header
+      document.getElementById('hdrInvNumber').textContent = inv.invoiceNumber || '—';
+      document.getElementById('hdrDate').textContent = inv.invoiceDate || '—';
+      document.getElementById('footerInvNumber').textContent = inv.invoiceNumber;
+      document.title = 'فاتورة ' + (inv.invoiceNumber || '');
+
+      // Status stamp
+      const stamp = document.getElementById('statusStamp');
+      const st = statusMap[inv.status] || {};
+      if (st.label) {
+        stamp.textContent = st.label;
+        stamp.className = 'status-stamp stamp-' + inv.status;
+      }
+
+      // Meta
+      document.getElementById('metaType').innerHTML = `<span class="badge-type">${typeMap[inv.type] || inv.type}</span>`;
+      document.getElementById('metaPayment').textContent = payMap[inv.paymentMethod] || inv.paymentMethod || '—';
+      document.getElementById('metaCurrency').textContent = inv.currency || 'EGP';
+      const stEl = document.getElementById('metaStatus');
+      stEl.textContent = st.label || inv.status;
+      stEl.style.color = st.color || 'inherit';
+
+      // Parties
+      if (inv.type === 'IMPORT') {
+        document.getElementById('fromName').textContent = inv.supplierName || inv.supplierNameAr || 'مورد خارجي';
+        document.getElementById('fromSub').textContent = 'مورد';
+        document.getElementById('toName').textContent = inv.toName || 'مستورد';
+        document.getElementById('toSub').textContent = 'المستورد';
+      } else if (inv.type === 'RETAIL_SALE') {
+        document.getElementById('fromName').textContent = inv.fromName || inv.fromType || 'المحل';
+        document.getElementById('fromSub').textContent = 'المصدر';
+        document.getElementById('toName').textContent = inv.customerName || 'عميل';
+        document.getElementById('toSub').textContent = 'العميل';
+      } else {
+        document.getElementById('fromName').textContent = inv.fromName || inv.fromType || '—';
+        document.getElementById('fromSub').textContent = 'المصدر';
+        document.getElementById('toName').textContent = inv.toName || inv.toType || '—';
+        document.getElementById('toSub').textContent = 'الوجهة';
+      }
+
+      // Items
+      const tbody = document.getElementById('itemsBody');
+      const items = inv.items || [];
+      if (items.length) {
+        tbody.innerHTML = items.map((it, i) => `
+        <tr>
+          <td>${i + 1}</td>
+          <td>${it.productName || it.product?.name || '—'}</td>
+          <td>${it.quantity}</td>
+          <td>${fmt(it.unitPrice)} ${inv.currency}</td>
+          <td>${fmt(it.discount)}</td>
+          <td>${fmt(it.subtotal)} ${inv.currency}</td>
+        </tr>
+      `).join('');
+      } else {
+        tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; color:#aaa; padding:16px;">لا توجد بنود</td></tr>';
+      }
+
+      // Totals
+      const sub = items.reduce((s, it) => s + (Number(it.subtotal) || 0), 0);
+      const disc = Number(inv.totalDiscount) || 0;
+      document.getElementById('subtotal').textContent = fmt(sub) + ' ' + inv.currency;
+      document.getElementById('discountAmt').textContent = '- ' + fmt(disc) + ' ' + inv.currency;
+      document.getElementById('grandTotal').textContent = fmt(inv.totalAmount);
+      document.getElementById('grandCurrency').textContent = inv.currency || 'EGP';
+
+      // Notes
+      if (inv.notes && inv.notes.trim()) {
+        document.getElementById('notesSection').style.display = 'block';
+        document.getElementById('notesText').textContent = inv.notes;
+      }
+    }
+
+    // Load invoice from URL param or postMessage
+    (async () => {
+      const params = new URLSearchParams(window.location.search);
+      const id = params.get('id');
+      if (id) {
+        try {
+          const inv = await loadInvoice(id);
+          populate(inv);
+        } catch (e) {
+          document.getElementById('itemsBody').innerHTML =
+            `<tr><td colspan="6" style="text-align:center; color:#ef4444; padding:20px;">❌ ${e.message}</td></tr>`;
+        }
+      } else {
+        // Accept data via postMessage from parent window
+        window.addEventListener('message', e => {
+          if (e.data?.type === 'INVOICE_DATA') populate(e.data.invoice);
+        });
+      }
+    })();
+  </script>
+</body>
+
+</html>

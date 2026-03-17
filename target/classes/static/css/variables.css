@@ -1,0 +1,40 @@
+:root {
+  /* ─── Brand Colors ─── */
+  --primary:        #4F46E5;
+  --primary-light:  #818CF8;
+  --primary-dark:   #3730A3;
+  --primary-10:     rgba(79,70,229,.1);
+
+  --success:   #10B981;
+  --danger:    #EF4444;
+  --warning:   #F59E0B;
+  --info:      #3B82F6;
+
+  /* ─── Sidebar ─── */
+  --sidebar-bg:    #0f172a;
+  --sidebar-hover: rgba(255,255,255,.07);
+  --sidebar-w:     260px;
+
+  /* ─── Surface ─── */
+  --bg:           #F1F5F9;
+  --bg-card:      #FFFFFF;
+  --border:       #E2E8F0;
+
+  /* ─── Text ─── */
+  --text:       #0F172A;
+  --text-muted: #64748B;
+  --text-light: #94A3B8;
+
+  /* ─── Topbar ─── */
+  --topbar-h: 64px;
+
+  /* ─── Misc ─── */
+  --radius:   10px;
+  --radius-sm: 6px;
+  --shadow:   0 1px 3px rgba(0,0,0,.08), 0 1px 2px rgba(0,0,0,.06);
+  --shadow-md:0 4px 16px rgba(0,0,0,.10);
+  --transition: .18s ease;
+
+  /* ─── Font ─── */
+  --font: 'Cairo', sans-serif;
+}

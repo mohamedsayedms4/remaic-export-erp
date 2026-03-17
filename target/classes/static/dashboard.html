@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>نظام إدارة الاستيراد</title>
+  <link rel="stylesheet" href="css/variables.css">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/layout.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/utilities.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+</head>
+
+<body>
+  <div class="app-shell">
+
+    <!-- ══ SIDEBAR ══ -->
+    <nav class="sidebar" id="sidebar">
+      <div class="sidebar-logo"
+        style="padding: 14px 12px; display:flex; align-items:center; gap:12px; border-bottom: 1px solid rgba(255,255,255,0.08);">
+        <img src="images/logo.png" alt="ريماك جروب"
+          style="width:48px; height:48px; object-fit:contain; border-radius:8px; filter:drop-shadow(0 2px 6px rgba(200,168,75,0.5));"
+          onerror="this.style.display='none'; this.nextElementSibling.style.display='flex'">
+        <div
+          style="display:none; width:48px; height:48px; background:linear-gradient(135deg,#c8a84b,#8a6a1a); border-radius:8px; align-items:center; justify-content:center; font-size:22px; font-weight:900; color:#fff; flex-shrink:0;">
+          R</div>
+        <div>
+          <div class="sidebar-logo-text" style="font-size:15px; font-weight:900; color:#c8a84b;">ريماك جروب</div>
+          <div class="sidebar-logo-sub" style="font-size:11px; color:#aaa;">للاستيراد والتصدير</div>
+        </div>
+      </div>
+
+      <!-- الرئيسية -->
+      <div class="sidebar-section">
+        <div class="sidebar-section-label">الرئيسية</div>
+        <a href="#/" class="sidebar-link"><i class="fa-solid fa-gauge-high"></i> لوحة التحكم</a>
+      </div>
+
+      <!-- الكيانات -->
+      <div class="sidebar-section">
+        <div class="sidebar-section-label">الكيانات</div>
+        <a href="#/entities" class="sidebar-link"><i class="fa-solid fa-building"></i> مستورد / مخزن / محل</a>
+        <a href="#/suppliers" class="sidebar-link"><i class="fa-solid fa-truck-ramp-box"></i> الموردون</a>
+        <a href="#/customers" class="sidebar-link"><i class="fa-solid fa-users"></i> العملاء</a>
+        <a href="#/employees" class="sidebar-link"><i class="fa-solid fa-id-badge"></i> الموظفون</a>
+      </div>
+
+      <!-- المخزون -->
+      <div class="sidebar-section">
+        <div class="sidebar-section-label">المخزون</div>
+        <a href="#/products" class="sidebar-link"><i class="fa-solid fa-box-open"></i> الأصناف</a>
+        <a href="#/inventory" class="sidebar-link"><i class="fa-solid fa-warehouse"></i> المخزون</a>
+      </div>
+
+      <!-- المعاملات -->
+      <div class="sidebar-section">
+        <div class="sidebar-section-label">المعاملات</div>
+        <a href="#/invoices" class="sidebar-link"><i class="fa-solid fa-file-invoice-dollar"></i> الفواتير</a>
+        <a href="#/expenses" class="sidebar-link"><i class="fa-solid fa-receipt"></i> المصروفات</a>
+        <a href="#/debts" class="sidebar-link"><i class="fa-solid fa-hand-holding-dollar"></i> المديونيات</a>
+        <a href="#/checks" class="sidebar-link"><i class="fa-solid fa-money-check-dollar"></i> الشيكات</a>
+      </div>
+
+      <!-- المالية -->
+      <div class="sidebar-section">
+        <div class="sidebar-section-label">المالية</div>
+        <a href="#/treasury" class="sidebar-link"><i class="fa-solid fa-vault"></i> الخزينة</a>
+        <a href="#/exchange" class="sidebar-link"><i class="fa-solid fa-arrows-rotate"></i> الصرافة</a>
+        <a href="#/import-accounting" class="sidebar-link"><i class="fa-solid fa-coins"></i> محاسبة الاستيراد</a>
+      </div>
+
+      <!-- التقارير -->
+      <div class="sidebar-section">
+        <div class="sidebar-section-label">التقارير</div>
+        <a href="#/reports" class="sidebar-link"><i class="fa-solid fa-chart-bar"></i> التقارير وكشوف الحساب</a>
+      </div>
+
+      <!-- الإدارة -->
+      <div class="sidebar-section">
+        <div class="sidebar-section-label">الإدارة</div>
+        <a href="#/users" class="sidebar-link"><i class="fa-solid fa-shield-halved"></i> المستخدمون</a>
+      </div>
+
+      <div class="sidebar-footer">
+        <button onclick="doLogout()" class="sidebar-link w-full"
+          style="border:none; cursor:pointer; width:100%; text-align:right;">
+          <i class="fa-solid fa-right-from-bracket text-danger"></i>
+          <span>تسجيل الخروج</span>
+        </button>
+      </div>
+    </nav>
+
+    <!-- ══ TOPBAR ══ -->
+    <header class="topbar">
+      <div class="flex items-center gap-3">
+        <button class="btn-icon" id="sidebarToggle" onclick="toggleSidebar()" style="display:none;">
+          <i class="fa-solid fa-bars"></i>
+        </button>
+        <span id="topbarTitle" class="topbar-title">لوحة التحكم</span>
+      </div>
+      <div id="globalSearchContainer" class="flex-1 mx-4" style="max-width: 500px;"></div>
+      <div class="topbar-actions">
+        <div class="topbar-user">
+          <div class="topbar-avatar" id="userAvatar">م</div>
+          <span id="userNameDisplay" style="font-size:.85rem; color:var(--text-muted);"></span>
+        </div>
+      </div>
+    </header>
+
+    <!-- ══ MAIN CONTENT ══ -->
+    <main class="main-content" id="mainContent">
+      <div class="empty-state">
+        <div class="spinner spinner-dark" style="width:40px;height:40px;margin:0 auto;"></div>
+        <p class="mt-3">جاري التحميل...</p>
+      </div>
+    </main>
+
+  </div>
+
+  <!-- Scripts -->
+  <script src="https://cdn.jsdelivr.net/npm/sockjs-client@1/dist/sockjs.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/stomp.js/2.3.3/stomp.min.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/app-config.js"></script>
+  <script src="js/router.js"></script>
+  <script>
+    // Guard
+    Auth.guard();
+
+    // Show username
+    const uname = Auth.getUsername();
+    const disp = document.getElementById('userNameDisplay');
+    if (disp) disp.textContent = uname;
+    const ava = document.getElementById('userAvatar');
+    if (ava) ava.textContent = uname.charAt(0).toUpperCase();
+
+    function doLogout() {
+      Auth.logout();
+    }
+
+    function toggleSidebar() {
+      document.getElementById('sidebar').classList.toggle('open');
+    }
+
+    // Show toggle on mobile
+    if (window.innerWidth <= 768) {
+      document.getElementById('sidebarToggle').style.display = '';
+    }
+
+    // Initialize Global Search
+    AppConfig.load().then(() => {
+      UI.searchBar('globalSearchContainer', {
+        placeholder: 'بحث سريع (أصناف، فواتير، عملاء...)',
+        onSelect: (item) => {
+          const typeMap = {
+            'PRODUCT': '#/products',
+            'INVOICE': '#/invoices',
+            'CUSTOMER': '#/customers',
+            'SUPPLIER': '#/suppliers',
+            'EXPENSE': '#/expenses'
+          };
+          const route = typeMap[item.type];
+          if (route) {
+            location.hash = `${route}?q=${encodeURIComponent(item.id)}`;
+          }
+        }
+      });
+    });
+  </script>
+</body>
+
+</html>
