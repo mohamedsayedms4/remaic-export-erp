@@ -31,6 +31,7 @@ window.CustomersView = {
         <table><thead><tr><th>#</th><th>الاسم</th><th>الكود</th><th>الرصيد (ج.م)</th><th>التليفون</th><th>الحالة</th><th>إجراءات</th></tr></thead>
         <tbody id="custBody"><tr><td colspan="7" class="text-center text-muted py-3">اختر الكيان أولاً</td></tr></tbody></table>
       </div>
+      <div id="custPagination"></div>
     </div>
 
     <div class="modal-overlay" id="custModal">
@@ -85,17 +86,19 @@ window.CustomersView = {
       const entities = await API.get(eps[type]);
       const sel = document.getElementById('custOwnerId');
       sel.innerHTML = entities.map(e => `<option value="${e.id}">${e.name}</option>`).join('');
-      await this.load();
+      await this.load(0);
     } catch(e) { console.error(e); }
   },
 
-  async load() {
+  async load(page = 0) {
     const type = document.getElementById('custOwnerType')?.value || 'IMPORTER';
     const ownerId = document.getElementById('custOwnerId')?.value;
     if (!ownerId) return;
     const tbody = document.getElementById('custBody');
     try {
-      this.items = await API.get(`/customers?ownerType=${type}&ownerId=${ownerId}`);
+      const res = await API.get(`/customers?ownerType=${type}&ownerId=${ownerId}&page=${page}&size=20`);
+      this.pageData = res;
+      this.items = res.content || [];
       // Fetch balances for all customers (assuming EGP for now)
       for (const c of this.items) {
           try {
@@ -103,6 +106,7 @@ window.CustomersView = {
           } catch(e) { c.balance = 0; }
       }
       this.filter();
+      UI.renderPagination(this.pageData, 'custPagination', (p) => this.load(p));
     } catch(e) { tbody.innerHTML = `<tr><td colspan="7" class="text-center text-danger">فشل التحميل</td></tr>`; }
   },
 
@@ -120,8 +124,9 @@ window.CustomersView = {
         <td class="text-muted">${c.phone || '-'}</td>
         <td>${c.isActive !== false ? '<span class="badge badge-success">نشط</span>' : '<span class="badge badge-danger">موقوف</span>'}</td>
         <td>
+          <button class="btn-icon info" onclick="window.open('#/reports?tab=2&ownerType=${c.ownerType}&ownerId=${c.ownerId}&customerId=${c.id}', '_blank')" title="عرض الفواتير والمديونيات (كشف الحساب)"><i class="fa-solid fa-file-invoice-dollar"></i></button>
           <button class="btn-icon primary" onclick="CustomersView.openEdit(${c.id})" title="تعديل"><i class="fa-solid fa-pen"></i></button>
-          <button class="btn-icon success" onclick="CustomersView.addDebt(${c.id})" title="تسجيل مديونية"><i class="fa-solid fa-file-invoice-dollar"></i></button>
+          <button class="btn-icon success" onclick="CustomersView.addDebt(${c.id})" title="تسجيل مديونية جديدة لهذا العميل"><i class="fa-solid fa-plus"></i></button>
           <button class="btn-icon" onclick="CustomersView.toggleActive(${c.id})" title="تفعيل/إيقاف"><i class="fa-solid fa-toggle-on"></i></button>
           <button class="btn-icon danger" onclick="CustomersView.delete(${c.id})" title="حذف"><i class="fa-solid fa-trash"></i></button>
         </td>
@@ -129,7 +134,7 @@ window.CustomersView = {
   },
 
   addDebt(id) {
-    Router.go('debts');
+    location.hash = '#/debts';
     setTimeout(() => {
         if (window.DebtsView) window.DebtsView.openAdd('CUSTOMER', id);
     }, 100);

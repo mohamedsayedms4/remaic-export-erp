@@ -3,7 +3,7 @@ window.ExchangeView = {
   async render() {
     return `
     <div class="page-title mb-4"><i class="fa-solid fa-arrows-rotate text-primary ml-2"></i>الصرافة — تحويل بين العملات</div>
-    <div style="display:grid; grid-template-columns:1fr 1fr; gap:20px;">
+    <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap:20px;">
       <div class="card">
         <div class="card-header"><h3 class="card-title">عملية صرافة</h3></div>
         <div class="card-body">

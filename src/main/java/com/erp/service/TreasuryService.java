@@ -9,6 +9,8 @@ import org.springframework.cache.annotation.Caching;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
@@ -167,10 +169,18 @@ public class TreasuryService {
             return transactionRepository.findByTreasuryAndDateRange(treasuryId, from, to);
         return transactionRepository.findByTreasuryIdOrderByTransactionDateDesc(treasuryId);
     }
+    public Page<TreasuryTransaction> getStatement(Long treasuryId, LocalDate from, LocalDate to, Pageable pageable) {
+        if (from != null && to != null)
+            return transactionRepository.findByTreasuryAndDateRange(treasuryId, from, to, pageable);
+        return transactionRepository.findByTreasuryIdOrderByTransactionDateDesc(treasuryId, pageable);
+    }
 
     @Cacheable(value = "treasuryStatements", key = "'master-' + #masterTreasuryId")
     public List<TreasuryTransaction> getMasterStatement(Long masterTreasuryId) {
         return transactionRepository.findByMasterTreasuryIdOrderByTransactionDateDesc(masterTreasuryId);
+    }
+    public Page<TreasuryTransaction> getMasterStatement(Long masterTreasuryId, Pageable pageable) {
+        return transactionRepository.findByMasterTreasuryIdOrderByTransactionDateDesc(masterTreasuryId, pageable);
     }
 
     @Cacheable(value = "treasurySummary")

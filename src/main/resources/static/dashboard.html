@@ -16,6 +16,9 @@
 <body>
   <div class="app-shell">
 
+    <!-- ══ SIDEBAR OVERLAY ══ -->
+    <div id="sidebarOverlay" class="sidebar-overlay" onclick="toggleSidebar()"></div>
+
     <!-- ══ SIDEBAR ══ -->
     <nav class="sidebar" id="sidebar">
       <div class="sidebar-logo"
@@ -36,6 +39,7 @@
       <div class="sidebar-section">
         <div class="sidebar-section-label">الرئيسية</div>
         <a href="#/" class="sidebar-link"><i class="fa-solid fa-gauge-high"></i> لوحة التحكم</a>
+        <a href="warehouse-dashboard.html" class="sidebar-link"><i class="fa-solid fa-warehouse"></i> لوحة تحكم المخزن</a>
       </div>
 
       <!-- الكيانات -->
@@ -95,7 +99,7 @@
     <!-- ══ TOPBAR ══ -->
     <header class="topbar">
       <div class="flex items-center gap-3">
-        <button class="btn-icon" id="sidebarToggle" onclick="toggleSidebar()" style="display:none;">
+        <button class="btn-icon mobile-only" id="sidebarToggle" onclick="toggleSidebar()">
           <i class="fa-solid fa-bars"></i>
         </button>
         <span id="topbarTitle" class="topbar-title">لوحة التحكم</span>
@@ -144,11 +148,7 @@
 
     function toggleSidebar() {
       document.getElementById('sidebar').classList.toggle('open');
-    }
-
-    // Show toggle on mobile
-    if (window.innerWidth <= 768) {
-      document.getElementById('sidebarToggle').style.display = '';
+      document.getElementById('sidebarOverlay').classList.toggle('open');
     }
 
     // Initialize Global Search

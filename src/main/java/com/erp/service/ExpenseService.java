@@ -7,6 +7,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
@@ -52,17 +54,29 @@ public class ExpenseService {
     public List<Expense> getByOwner(String ownerType, Long ownerId) {
         return expenseRepository.findByOwnerTypeAndOwnerId(ownerType, ownerId);
     }
+    public Page<Expense> getByOwner(String ownerType, Long ownerId, Pageable pageable) {
+        return expenseRepository.findByOwnerTypeAndOwnerId(ownerType, ownerId, pageable);
+    }
 
     public List<Expense> getByOwnerAndCategory(String ownerType, Long ownerId, String category) {
         return expenseRepository.findByOwnerTypeAndOwnerIdAndCategory(ownerType, ownerId, category);
+    }
+    public Page<Expense> getByOwnerAndCategory(String ownerType, Long ownerId, String category, Pageable pageable) {
+        return expenseRepository.findByOwnerTypeAndOwnerIdAndCategory(ownerType, ownerId, category, pageable);
     }
 
     public List<Expense> getByDateRange(LocalDate from, LocalDate to) {
         return expenseRepository.findByExpenseDateBetween(from, to);
     }
+    public Page<Expense> getByDateRange(LocalDate from, LocalDate to, Pageable pageable) {
+        return expenseRepository.findByExpenseDateBetween(from, to, pageable);
+    }
 
     public List<Expense> getBySupplier(Long supplierId) {
         return expenseRepository.findBySupplierId(supplierId);
+    }
+    public Page<Expense> getBySupplier(Long supplierId, Pageable pageable) {
+        return expenseRepository.findBySupplierId(supplierId, pageable);
     }
 
     public void delete(Long id) {

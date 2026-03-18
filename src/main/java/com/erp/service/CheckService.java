@@ -10,6 +10,8 @@ import org.springframework.web.multipart.MultipartFile;
 import java.io.IOException;
 import java.math.BigDecimal;
 import java.nio.file.*;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
@@ -94,19 +96,33 @@ public class CheckService {
     public List<CheckRecord> getByOwner(String ownerType, Long ownerId) {
         return checkRecordRepository.findByOwnerTypeAndOwnerId(ownerType, ownerId);
     }
+    public Page<CheckRecord> getByOwner(String ownerType, Long ownerId, Pageable pageable) {
+        return checkRecordRepository.findByOwnerTypeAndOwnerId(ownerType, ownerId, pageable);
+    }
 
     public List<CheckRecord> getAll() {
         return checkRecordRepository.findAll();
     }
+    public Page<CheckRecord> getAll(Pageable pageable) {
+        return checkRecordRepository.findAll(pageable);
+    }
 
     public List<CheckRecord> getBySupplier(Long supplierId) {
         return checkRecordRepository.findBySupplierId(supplierId);
+    }
+    public Page<CheckRecord> getBySupplier(Long supplierId, Pageable pageable) {
+        return checkRecordRepository.findBySupplierId(supplierId, pageable);
     }
 
     public List<CheckRecord> getDueThisMonth() {
         LocalDate start = LocalDate.now().withDayOfMonth(1);
         LocalDate end   = start.plusMonths(1).minusDays(1);
         return checkRecordRepository.findByDueDateBetween(start, end);
+    }
+    public Page<CheckRecord> getDueThisMonth(Pageable pageable) {
+        LocalDate start = LocalDate.now().withDayOfMonth(1);
+        LocalDate end   = start.plusMonths(1).minusDays(1);
+        return checkRecordRepository.findByDueDateBetween(start, end, pageable);
     }
 
     public CheckRecord get(Long id) {

@@ -52,12 +52,20 @@ public class AuthService {
                 .map(ur -> Map.of("name", ur.getRole().getName()))
                 .collect(Collectors.toList());
 
+        List<Map<String, String>> roles = user.getUserRoles().stream()
+                .map(ur -> Map.of(
+                    "name", ur.getRole().getName(),
+                    "entityType", ur.getEntityType() != null ? ur.getEntityType() : "GLOBAL"
+                ))
+                .collect(Collectors.toList());
+
         return AuthResponse.builder()
                 .accessToken(accessToken)
                 .refreshToken(refreshToken)
                 .username(user.getUsername())
                 .email(user.getEmail())
                 .globalRoles(globalRoles)
+                .roles(roles)
                 .build();
     }
 
@@ -81,12 +89,20 @@ public class AuthService {
                 .map(ur -> Map.of("name", ur.getRole().getName()))
                 .collect(Collectors.toList());
 
+        List<Map<String, String>> roles = user.getUserRoles().stream()
+                .map(ur -> Map.of(
+                    "name", ur.getRole().getName(),
+                    "entityType", ur.getEntityType() != null ? ur.getEntityType() : "GLOBAL"
+                ))
+                .collect(Collectors.toList());
+
         return AuthResponse.builder()
                 .accessToken(newAccess)
                 .refreshToken(newRefresh)
                 .username(user.getUsername())
                 .email(user.getEmail())
                 .globalRoles(globalRoles)
+                .roles(roles)
                 .build();
     }
 

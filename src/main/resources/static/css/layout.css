@@ -173,8 +173,37 @@
 
 /* ─── Responsive ─── */
 @media (max-width: 768px) {
-  .sidebar { transform: translateX(100%); }
+  .sidebar { 
+      transform: translateX(100%); 
+      box-shadow: -5px 0 25px rgba(0,0,0,0.5); 
+  }
   .sidebar.open { transform: translateX(0); }
-  .main-content { margin-right: 0; }
-  .topbar { right: 0; }
+  .main-content { margin-right: 0; padding: 15px; }
+  .topbar { right: 0; padding: 0 15px; }
+  .mobile-only { display: flex !important; }
+  
+  /* Make top controls wrap nicely */
+  .page-header { flex-direction: column; align-items: flex-start; gap: 10px; }
+  
+  /* Stats grid should switch to single column on very small screens */
+  .stats-grid { grid-template-columns: 1fr; }
+}
+
+@media (min-width: 769px) {
+    .mobile-only { display: none !important; }
+}
+
+/* Sidebar overlay logic */
+.sidebar-overlay {
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(0,0,0,0.5);
+    z-index: 199;
+    display: none;
+    opacity: 0;
+    transition: opacity var(--transition);
+}
+.sidebar-overlay.open {
+    display: block;
+    opacity: 1;
 }

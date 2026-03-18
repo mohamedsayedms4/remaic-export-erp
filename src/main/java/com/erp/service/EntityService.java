@@ -13,6 +13,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import java.util.List;
 
 @Service
@@ -63,6 +65,9 @@ public class EntityService {
     public List<Importer> getAllImporters() {
         return importerRepository.findAll();
     }
+    public Page<Importer> getAllImporters(Pageable pageable) {
+        return importerRepository.findAll(pageable);
+    }
 
     public Importer getImporter(Long id) {
         return importerRepository.findById(id)
@@ -104,6 +109,9 @@ public class EntityService {
     public List<Warehouse> getAllWarehouses() {
         return warehouseRepository.findAll();
     }
+    public Page<Warehouse> getAllWarehouses(Pageable pageable) {
+        return warehouseRepository.findAll(pageable);
+    }
 
     public Warehouse getWarehouse(Long id) {
         return warehouseRepository.findById(id)
@@ -144,6 +152,9 @@ public class EntityService {
 
     public List<RetailStore> getAllRetailStores() {
         return retailStoreRepository.findAll();
+    }
+    public Page<RetailStore> getAllRetailStores(Pageable pageable) {
+        return retailStoreRepository.findAll(pageable);
     }
 
     public RetailStore getRetailStore(Long id) {

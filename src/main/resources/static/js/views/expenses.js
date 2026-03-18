@@ -15,6 +15,7 @@ window.ExpensesView = {
         <table><thead><tr><th>التاريخ</th><th>الفئة</th><th>المبلغ</th><th>العملة</th><th>البيان</th><th>إجراءات</th></tr></thead>
         <tbody id="expBody"></tbody></table>
       </div>
+      <div id="expPagination"></div>
     </div>
 
     <!-- Summary -->
@@ -101,7 +102,7 @@ window.ExpensesView = {
     } catch(e) {}
   },
 
-  async load(query, dates) {
+  async load(query, dates, page = 0) {
     const type = document.getElementById('expOwnerType')?.value || 'IMPORTER';
     const ownerId = document.getElementById('expOwnerId')?.value;
     if (!ownerId && !query && (!dates || (!dates.from && !dates.to))) return;
@@ -111,14 +112,18 @@ window.ExpensesView = {
       const params = new URLSearchParams({ 
           query: q,
           ownerType: type,
-          ownerId: ownerId || 0
+          ownerId: ownerId || 0,
+          page: page,
+          size: 20
       });
       if (dates?.from) params.append('from', dates.from);
       if (dates?.to) params.append('to', dates.to);
 
-      this.items = await API.get(`/search/expenses?${params.toString()}`);
+      const res = await API.get(`/search/expenses?${params.toString()}`);
+      this.pageData = res;
+      this.items = res.content || res || [];
       
-      if (!this.items.length) { tbody.innerHTML = '<tr><td colspan="6"><div class="empty-state"><i class="fa-solid fa-receipt"></i><p>لا توجد مصروفات</p></div></td></tr>'; this._hideSummary(); return; }
+      if (!this.items.length) { tbody.innerHTML = '<tr><td colspan="6"><div class="empty-state"><i class="fa-solid fa-receipt"></i><p>لا توجد مصروفات</p></div></td></tr>'; this._hideSummary(); UI.renderPagination(this.pageData, 'expPagination', () => {}); return; }
       tbody.innerHTML = this.items.map(e => `
         <tr>
           <td class="text-muted">${e.expenseDate || '-'}</td>
@@ -129,6 +134,7 @@ window.ExpensesView = {
           <td><button class="btn-icon danger" onclick="ExpensesView.delete(${e.id})"><i class="fa-solid fa-trash"></i></button></td>
         </tr>`).join('');
       this._showSummary();
+      UI.renderPagination(this.pageData, 'expPagination', (p) => this.load(query, dates, p));
     } catch(e2) { tbody.innerHTML = '<tr><td colspan="6" class="text-center text-danger">فشل التحميل</td></tr>'; }
   },
 

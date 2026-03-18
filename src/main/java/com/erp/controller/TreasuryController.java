@@ -9,6 +9,8 @@ import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
@@ -89,16 +91,21 @@ public class TreasuryController {
 
     @GetMapping("/{treasuryId}/statement")
     @Operation(summary = "Get sub-treasury statement (with optional date range)")
-    public ResponseEntity<List<TreasuryTransaction>> getStatement(
+    public ResponseEntity<Page<TreasuryTransaction>> getStatement(
             @PathVariable Long treasuryId,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
-            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
-        return ResponseEntity.ok(treasuryService.getStatement(treasuryId, from, to));
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size) {
+        return ResponseEntity.ok(treasuryService.getStatement(treasuryId, from, to, PageRequest.of(page, size)));
     }
 
     @GetMapping("/master/{masterId}/statement")
     @Operation(summary = "Get master treasury statement")
-    public ResponseEntity<List<TreasuryTransaction>> getMasterStatement(@PathVariable Long masterId) {
-        return ResponseEntity.ok(treasuryService.getMasterStatement(masterId));
+    public ResponseEntity<Page<TreasuryTransaction>> getMasterStatement(
+            @PathVariable Long masterId,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size) {
+        return ResponseEntity.ok(treasuryService.getMasterStatement(masterId, PageRequest.of(page, size)));
     }
 }

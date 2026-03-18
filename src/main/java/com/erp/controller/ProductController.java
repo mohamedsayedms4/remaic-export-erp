@@ -9,6 +9,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import java.util.List;
 
 @RestController
@@ -24,8 +26,10 @@ public class ProductController {
 
     @GetMapping
     @Operation(summary = "Get all products (all owners)")
-    public ResponseEntity<List<Product>> getAll() {
-        return ResponseEntity.ok(productService.getAll());
+    public ResponseEntity<Page<Product>> getAll(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size) {
+        return ResponseEntity.ok(productService.getAll(PageRequest.of(page, size)));
     }
 
     @GetMapping("/{id}")
@@ -54,23 +58,27 @@ public class ProductController {
         summary = "Get products by owner (IMPORTER / WAREHOUSE / RETAIL)",
         description = "ownerType: IMPORTER | WAREHOUSE | RETAIL — ownerId: entity ID — activeOnly: optional"
     )
-    public ResponseEntity<List<Product>> getByOwner(
+    public ResponseEntity<Page<Product>> getByOwner(
             @RequestParam String ownerType,
             @RequestParam Long ownerId,
-            @RequestParam(defaultValue = "false") boolean activeOnly) {
-        List<Product> products = activeOnly
-                ? productService.getActiveByOwner(ownerType, ownerId)
-                : productService.getByOwner(ownerType, ownerId);
+            @RequestParam(defaultValue = "false") boolean activeOnly,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size) {
+        Page<Product> products = activeOnly
+                ? productService.getActiveByOwner(ownerType, ownerId, PageRequest.of(page, size))
+                : productService.getByOwner(ownerType, ownerId, PageRequest.of(page, size));
         return ResponseEntity.ok(products);
     }
 
     @GetMapping("/owner/category")
     @Operation(summary = "Get active products by owner and category")
-    public ResponseEntity<List<Product>> getByOwnerAndCategory(
+    public ResponseEntity<Page<Product>> getByOwnerAndCategory(
             @RequestParam String ownerType,
             @RequestParam Long ownerId,
-            @RequestParam String category) {
-        return ResponseEntity.ok(productService.getByOwnerAndCategory(ownerType, ownerId, category));
+            @RequestParam String category,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size) {
+        return ResponseEntity.ok(productService.getByOwnerAndCategory(ownerType, ownerId, category, PageRequest.of(page, size)));
     }
 
     @GetMapping("/owner/sku")
@@ -84,8 +92,11 @@ public class ProductController {
 
     @GetMapping("/category/{category}")
     @Operation(summary = "Get products by category (across all owners)")
-    public ResponseEntity<List<Product>> getByCategory(@PathVariable String category) {
-        return ResponseEntity.ok(productService.getByCategory(category));
+    public ResponseEntity<Page<Product>> getByCategory(
+            @PathVariable String category,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size) {
+        return ResponseEntity.ok(productService.getByCategory(category, PageRequest.of(page, size)));
     }
 
     // ── Write ─────────────────────────────────────────────────────
@@ -118,6 +129,13 @@ public class ProductController {
     public ResponseEntity<String> delete(@PathVariable Long id) {
         productService.delete(id);
         return ResponseEntity.ok("Product deleted");
+    }
+
+    @PostMapping("/{id}/image")
+    @Operation(summary = "Upload product image")
+    public ResponseEntity<String> uploadImage(@PathVariable Long id, 
+                                             @RequestParam("file") org.springframework.web.multipart.MultipartFile file) {
+        return ResponseEntity.ok(productService.uploadImage(id, file));
     }
 }
 

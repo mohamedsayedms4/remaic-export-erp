@@ -1,7 +1,9 @@
 /**
  * API.js — Fetch wrapper with JWT auth, base URL, and error handling
  */
-const API_BASE = 'http://localhost:8080/api/v1';
+const API_BASE = (window.location.port === '8080' || !window.location.port)
+  ? '/api/v1'
+  : `http://localhost:8080/api/v1`;
 
 window.API = {
   _token() { return localStorage.getItem('jwt'); },
@@ -47,7 +49,18 @@ window.API = {
     try { return await res.json(); } catch(_) { return null; }
   },
 
-  get(path)         { return this._req('GET', path); },
+  async get(path) { 
+    let finalPath = path;
+    const wantsPage = path.includes('page=');
+    if (!wantsPage && !path.includes('size=')) {
+      finalPath += (path.includes('?') ? '&' : '?') + 'size=1000';
+    }
+    const res = await this._req('GET', finalPath);
+    if (!wantsPage && res && typeof res === 'object' && res.content !== undefined && res.totalPages !== undefined) {
+      return res.content;
+    }
+    return res;
+  },
   post(path, body)  { return this._req('POST', path, body); },
   put(path, body)   { return this._req('PUT', path, body); },
   patch(path, body) { return this._req('PATCH', path, body); },

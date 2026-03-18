@@ -25,6 +25,7 @@ window.EmployeesView = {
         <table><thead><tr><th>#</th><th>الاسم</th><th>المنصب</th><th>الراتب الأساسي</th><th>التليفون</th><th>إجراءات</th></tr></thead>
         <tbody id="empBody"><tr><td colspan="6" class="text-center text-muted py-3">اختر الكيان أولاً</td></tr></tbody></table>
       </div>
+      <div id="empPagination"></div>
     </div>
 
     <div class="modal-overlay" id="empModal">
@@ -75,13 +76,16 @@ window.EmployeesView = {
     } catch(e) {}
   },
 
-  async load() {
+  async load(page = 0) {
     const type = document.getElementById('empOwnerType')?.value || 'IMPORTER';
     const ownerId = document.getElementById('empOwnerId')?.value;
     if (!ownerId) return;
     try {
-      this.items = await API.get(`/employees?ownerType=${type}&ownerId=${ownerId}`);
+      const res = await API.get(`/employees?ownerType=${type}&ownerId=${ownerId}&page=${page}&size=20`);
+      this.pageData = res;
+      this.items = res.content || [];
       this._render();
+      UI.renderPagination(this.pageData, 'empPagination', (p) => this.load(p));
     } catch(e) { document.getElementById('empBody').innerHTML = '<tr><td colspan="6" class="text-center text-danger">فشل التحميل</td></tr>'; }
   },
 
@@ -91,7 +95,7 @@ window.EmployeesView = {
     tbody.innerHTML = this.items.map((e, i) => `
       <tr>
         <td class="text-muted">${i+1}</td>
-        <td class="font-bold">${e.name}</td>
+        <td class="font-bold">${e.fullName}</td>
         <td class="text-muted">${e.position || '-'}</td>
         <td class="text-primary font-bold">${UI.money(e.baseSalary)} ج.م</td>
         <td class="text-muted">${e.phone || '-'}</td>
@@ -124,7 +128,7 @@ window.EmployeesView = {
   async openEdit(id) {
     const e = this.items.find(x => x.id == id); if (!e) return;
     document.getElementById('empId').value = id;
-    document.getElementById('empName').value = e.name || '';
+    document.getElementById('empName').value = e.fullName || '';
     document.getElementById('empPosition').value = e.position || '';
     document.getElementById('empSalary').value = e.baseSalary || '';
     document.getElementById('empPhone').value = e.phone || '';
@@ -132,14 +136,14 @@ window.EmployeesView = {
     document.getElementById('empModalType').value = e.ownerType || 'IMPORTER';
     await this._fillModalEntities();
     document.getElementById('empModalOwnerId').value = e.ownerId || '';
-    document.getElementById('empModalTitle').textContent = 'تعديل: ' + e.name;
+    document.getElementById('empModalTitle').textContent = 'تعديل: ' + e.fullName;
     UI.openModal('empModal');
   },
 
   async save() {
     const id = document.getElementById('empId').value;
     const body = {
-      name: document.getElementById('empName').value,
+      fullName: document.getElementById('empName').value,
       position: document.getElementById('empPosition').value,
       baseSalary: parseFloat(document.getElementById('empSalary').value) || 0,
       phone: document.getElementById('empPhone').value,
@@ -147,7 +151,7 @@ window.EmployeesView = {
       ownerType: document.getElementById('empModalType').value,
       ownerId: parseInt(document.getElementById('empModalOwnerId').value),
     };
-    if (!body.name) { UI.warning('الاسم مطلوب'); return; }
+    if (!body.fullName) { UI.warning('الاسم مطلوب'); return; }
     try {
       UI.setLoading('saveEmpBtn', true);
       if (id) await API.put('/employees/' + id, body); else await API.post('/employees', body);

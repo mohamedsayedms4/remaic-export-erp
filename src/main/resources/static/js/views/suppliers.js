@@ -17,6 +17,7 @@ window.SuppliersView = {
         <table><thead><tr><th>#</th><th>الاسم</th><th>البلد</th><th>العملة</th><th>الرصيد</th><th>التليفون</th><th>إجراءات</th></tr></thead>
         <tbody id="supBody"></tbody></table>
       </div>
+      <div id="supPagination"></div>
     </div>
 
     <div class="modal-overlay" id="supModal">
@@ -71,10 +72,12 @@ window.SuppliersView = {
     };
   },
 
-  async load() {
+  async load(page = 0) {
     const tbody = document.getElementById('supBody');
     try {
-      this.items = await API.get('/suppliers');
+      const res = await API.get(`/suppliers?page=${page}&size=20`);
+      this.pageData = res;
+      this.items = res.content || [];
       // Fetch balances for all suppliers
       for (const s of this.items) {
           try {
@@ -82,6 +85,7 @@ window.SuppliersView = {
           } catch(e) { s.balance = 0; }
       }
       this.filter();
+      UI.renderPagination(this.pageData, 'supPagination', (p) => this.load(p));
     } catch(e) {
       tbody.innerHTML = `<tr><td colspan="7" class="text-center text-danger">خطأ في التحميل</td></tr>`;
     }
@@ -101,8 +105,9 @@ window.SuppliersView = {
         <td class="font-bold ${s.balance < 0 ? 'text-danger' : s.balance > 0 ? 'text-success' : ''}">${UI.money(s.balance)}</td>
         <td class="text-muted">${s.phone || '-'}</td>
         <td>
+          <button class="btn-icon info" onclick="window.open('#/reports?tab=1&supplierId=${s.id}', '_blank')" title="عرض الفواتير والمديونيات (كشف الحساب)"><i class="fa-solid fa-file-invoice-dollar"></i></button>
           <button class="btn-icon primary" onclick="SuppliersView.openEdit(${s.id})" title="تعديل"><i class="fa-solid fa-pen"></i></button>
-          <button class="btn-icon success" onclick="SuppliersView.addDebt(${s.id})" title="تسجيل مديونية"><i class="fa-solid fa-file-invoice-dollar"></i></button>
+          <button class="btn-icon success" onclick="SuppliersView.addDebt(${s.id})" title="تسجيل مديونية جديدة لهذا المورد"><i class="fa-solid fa-plus"></i></button>
           <button class="btn-icon danger" onclick="SuppliersView.delete(${s.id})" title="حذف"><i class="fa-solid fa-trash"></i></button>
         </td>
       </tr>`).join('');
@@ -111,7 +116,7 @@ window.SuppliersView = {
   addDebt(id) {
     const s = this.items.find(x => x.id == id);
     if (!s) return;
-    Router.go('debts');
+    location.hash = '#/debts';
     setTimeout(() => {
         if (window.DebtsView) window.DebtsView.openAdd('SUPPLIER', id);
     }, 100);

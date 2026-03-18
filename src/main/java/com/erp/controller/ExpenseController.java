@@ -9,6 +9,8 @@ import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
@@ -24,17 +26,22 @@ public class ExpenseController {
 
     @GetMapping
     @Operation(summary = "Get expenses by owner")
-    public ResponseEntity<List<Expense>> getByOwner(@RequestParam String ownerType,
-                                                     @RequestParam Long ownerId) {
-        return ResponseEntity.ok(expenseService.getByOwner(ownerType, ownerId));
+    public ResponseEntity<Page<Expense>> getByOwner(
+            @RequestParam String ownerType,
+            @RequestParam Long ownerId,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size) {
+        return ResponseEntity.ok(expenseService.getByOwner(ownerType, ownerId, PageRequest.of(page, size)));
     }
 
     @GetMapping("/date-range")
     @Operation(summary = "Get expenses by date range")
-    public ResponseEntity<List<Expense>> getByDateRange(
+    public ResponseEntity<Page<Expense>> getByDateRange(
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
-            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
-        return ResponseEntity.ok(expenseService.getByDateRange(from, to));
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size) {
+        return ResponseEntity.ok(expenseService.getByDateRange(from, to, PageRequest.of(page, size)));
     }
 
     @GetMapping("/{id}")

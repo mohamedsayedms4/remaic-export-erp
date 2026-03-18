@@ -9,6 +9,8 @@ import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
@@ -24,8 +26,10 @@ public class InvoiceController {
 
     @GetMapping
     @Operation(summary = "Get all invoices")
-    public ResponseEntity<List<Invoice>> getAll() {
-        return ResponseEntity.ok(invoiceService.getAll());
+    public ResponseEntity<Page<Invoice>> getAll(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size) {
+        return ResponseEntity.ok(invoiceService.getAll(PageRequest.of(page, size)));
     }
 
     @GetMapping("/{id}")
@@ -36,30 +40,41 @@ public class InvoiceController {
 
     @GetMapping("/supplier/{supplierId}")
     @Operation(summary = "Get invoices by supplier")
-    public ResponseEntity<List<Invoice>> getBySupplier(@PathVariable Long supplierId) {
-        return ResponseEntity.ok(invoiceService.getBySupplier(supplierId));
+    public ResponseEntity<Page<Invoice>> getBySupplier(
+            @PathVariable Long supplierId,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size) {
+        return ResponseEntity.ok(invoiceService.getBySupplier(supplierId, PageRequest.of(page, size)));
     }
 
     @GetMapping("/from")
     @Operation(summary = "Get invoices by sender entity")
-    public ResponseEntity<List<Invoice>> getByFrom(@RequestParam String fromType,
-                                                    @RequestParam Long fromId) {
-        return ResponseEntity.ok(invoiceService.getByFromEntity(fromType, fromId));
+    public ResponseEntity<Page<Invoice>> getByFrom(
+            @RequestParam String fromType,
+            @RequestParam Long fromId,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size) {
+        return ResponseEntity.ok(invoiceService.getByFromEntity(fromType, fromId, PageRequest.of(page, size)));
     }
 
     @GetMapping("/to")
     @Operation(summary = "Get invoices by recipient entity")
-    public ResponseEntity<List<Invoice>> getByTo(@RequestParam String toType,
-                                                  @RequestParam Long toId) {
-        return ResponseEntity.ok(invoiceService.getByToEntity(toType, toId));
+    public ResponseEntity<Page<Invoice>> getByTo(
+            @RequestParam String toType,
+            @RequestParam Long toId,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size) {
+        return ResponseEntity.ok(invoiceService.getByToEntity(toType, toId, PageRequest.of(page, size)));
     }
 
     @GetMapping("/date-range")
     @Operation(summary = "Get invoices within a date range")
-    public ResponseEntity<List<Invoice>> getByDateRange(
+    public ResponseEntity<Page<Invoice>> getByDateRange(
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
-            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
-        return ResponseEntity.ok(invoiceService.getByDateRange(from, to));
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size) {
+        return ResponseEntity.ok(invoiceService.getByDateRange(from, to, PageRequest.of(page, size)));
     }
 
     @PostMapping
@@ -82,13 +97,14 @@ public class InvoiceController {
 
         String currency     = body.get("currency") != null ? body.get("currency").toString() : "EGP";
         String paymentMethod = body.get("paymentMethod") != null ? body.get("paymentMethod").toString() : "CASH";
+        String customerName = body.get("customerName") != null ? body.get("customerName").toString() : null;
         String notes        = body.get("notes") != null ? body.get("notes").toString() : null;
         @SuppressWarnings("unchecked")
         List<Map<String, Object>> items = (List<Map<String, Object>>) body.get("items");
 
         return ResponseEntity.ok(invoiceService.create(
                 invoiceNumber, date, type,
-                fromType, fromId, toType, toId, supplierId, customerId,
+                fromType, fromId, toType, toId, supplierId, customerId, customerName,
                 currency, paymentMethod, notes, items));
     }
 

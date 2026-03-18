@@ -62,6 +62,12 @@ public class DataSeeder implements CommandLineRunner {
     private final ExchangeRateRepository exchangeRateRepository;
     private final InvoiceRepository      invoiceRepository;
     private final InvoiceService         invoiceService;
+    
+    private final UserRepository         userRepository;
+    private final RoleRepository         roleRepository;
+    private final UserRoleRepository     userRoleRepository;
+    private final AuthService            authService;
+    private final PermissionRepository   permissionRepository;
 
     @Override
     @Transactional
@@ -112,11 +118,11 @@ public class DataSeeder implements CommandLineRunner {
         // ══════════════════════════════════════════════════
         if (warehouseRepository.count() == 0) {
             String[][] warehouseData = {
-                {"مخزن الطالبية الرئيسي",  "01100000001", "الجيزة، الطالبية"}
+                {"مخزن الطالبية الرئيسي",  "01100000001", "الجيزة، الطالبية", "warehouse@remarcgroup.com"}
             };
             for (String[] d : warehouseData) {
                 WarehouseRequest req = new WarehouseRequest();
-                req.setName(d[0]); req.setPhone(d[1]); req.setAddress(d[2]);
+                req.setName(d[0]); req.setPhone(d[1]); req.setAddress(d[2]); req.setEmail(d[3]);
                 entityService.createWarehouse(req);
             }
             log.info("  ✓ {} warehouses seeded", warehouseData.length);
@@ -127,11 +133,11 @@ public class DataSeeder implements CommandLineRunner {
         // ══════════════════════════════════════════════════
         if (retailStoreRepository.count() == 0) {
             String[][] retailData = {
-                {"محل الحرمين للقطاعي",     "01200000001", "القاهرة، شارع الهرم"}
+                {"محل الحرمين للقطاعي",     "01200000001", "القاهرة، شارع الهرم", "store@remarcgroup.com"}
             };
             for (String[] d : retailData) {
                 RetailStoreRequest req = new RetailStoreRequest();
-                req.setName(d[0]); req.setPhone(d[1]); req.setAddress(d[2]);
+                req.setName(d[0]); req.setPhone(d[1]); req.setAddress(d[2]); req.setEmail(d[3]);
                 entityService.createRetailStore(req);
             }
             log.info("  ✓ {} retail stores seeded", retailData.length);
@@ -141,6 +147,59 @@ public class DataSeeder implements CommandLineRunner {
         List<Importer>    importers   = entityService.getAllImporters();
         List<Warehouse>   warehouses  = entityService.getAllWarehouses();
         List<RetailStore> retails     = entityService.getAllRetailStores();
+
+        // ══════════════════════════════════════════════════
+        // 4.5. ROLES & USERS FOR WAREHOUSES & RETAIL STORES
+        // ══════════════════════════════════════════════════
+        if (roleRepository.findByName("WAREHOUSE_MANAGER").isEmpty()) {
+            Role whRole = roleRepository.save(Role.builder()
+                .name("WAREHOUSE_MANAGER")
+                .description("إدارة المخزن بالكامل")
+                .scopeType("WAREHOUSE")
+                .build());
+            
+            List<Permission> allPerms = permissionRepository.findAll();
+            whRole.setRolePermissions(new java.util.ArrayList<>());
+            for (Permission p : allPerms) {
+                whRole.getRolePermissions().add(RolePermission.builder().role(whRole).permission(p).build());
+            }
+            roleRepository.save(whRole);
+            
+            var whUser = authService.registerUser("warehouse", "warehouse@remarcgroup.com", "warehouse123");
+            
+            userRoleRepository.save(UserRole.builder()
+                .user(whUser)
+                .role(whRole)
+                .entityType("WAREHOUSE")
+                .entityId(warehouses.get(0).getId())
+                .build());
+            log.info("  ✓ Warehouse role and user seeded");
+        }
+
+        if (roleRepository.findByName("RETAIL_MANAGER").isEmpty()) {
+            Role rtRole = roleRepository.save(Role.builder()
+                .name("RETAIL_MANAGER")
+                .description("إدارة محل التجزئة بالكامل")
+                .scopeType("RETAIL")
+                .build());
+            
+            List<Permission> allPerms = permissionRepository.findAll();
+            rtRole.setRolePermissions(new java.util.ArrayList<>());
+            for (Permission p : allPerms) {
+                rtRole.getRolePermissions().add(RolePermission.builder().role(rtRole).permission(p).build());
+            }
+            roleRepository.save(rtRole);
+            
+            var rtUser = authService.registerUser("store", "store@remarcgroup.com", "store123");
+            
+            userRoleRepository.save(UserRole.builder()
+                .user(rtUser)
+                .role(rtRole)
+                .entityType("RETAIL")
+                .entityId(retails.get(0).getId())
+                .build());
+            log.info("  ✓ Retail store role and user seeded");
+        }
 
         // ══════════════════════════════════════════════════
         // 5. SUPPLIERS (الموردون) — linked to each importer
@@ -233,6 +292,10 @@ public class DataSeeder implements CommandLineRunner {
                 pr.setImportPriceUSD(BigDecimal.valueOf((Double)d[5]));
                 pr.setImportPriceRMB(BigDecimal.valueOf((Double)d[6]));
                 pr.setUnit((String)d[7]);
+                pr.setCarton("كرتونة تصدير");
+                pr.setItemsPerCarton(50);
+                pr.setTotalCartons(10);
+                pr.setImage("https://ui-avatars.com/api/?name=" + pr.getSku() + "&background=random");
                 productService.create(pr);
             }
 
@@ -253,6 +316,10 @@ public class DataSeeder implements CommandLineRunner {
                 pr.setImportPriceUSD(BigDecimal.valueOf((Double)d[5]));
                 pr.setImportPriceRMB(BigDecimal.valueOf((Double)d[6]));
                 pr.setUnit((String)d[7]);
+                pr.setCarton("صندوق توزيع");
+                pr.setItemsPerCarton(20);
+                pr.setTotalCartons(15);
+                pr.setImage("https://ui-avatars.com/api/?name=" + pr.getSku() + "&background=random");
                 productService.create(pr);
             }
 
@@ -273,6 +340,10 @@ public class DataSeeder implements CommandLineRunner {
                 pr.setImportPriceUSD(BigDecimal.valueOf((Double)d[5]));
                 pr.setImportPriceRMB(BigDecimal.valueOf((Double)d[6]));
                 pr.setUnit((String)d[7]);
+                pr.setCarton("كرتونة محل");
+                pr.setItemsPerCarton(10);
+                pr.setTotalCartons(5);
+                pr.setImage("https://ui-avatars.com/api/?name=" + pr.getSku() + "&background=random");
                 productService.create(pr);
             }
             log.info("  ✓ Products seeded (5 importer + 5 warehouse + 5 retail)");
@@ -459,7 +530,7 @@ public class DataSeeder implements CommandLineRunner {
                 Customer c = impCust.get(i % impCust.size());
                 invoiceService.create(invNum, now.minusDays(i % 30), "SALE",
                         "IMPORTER", importers.get(0).getId(),
-                        "CUSTOMER", c.getId(), null, c.getId(),
+                        "CUSTOMER", c.getId(), null, c.getId(), null,
                         "EGP", "CASH", "Mock sale #" + i,
                         List.of(Map.of("productId", importerProds.get(i % importerProds.size()).getId(), "quantity", i * 2, "unitPrice", 1200 + (i * 50)))
                 );
@@ -471,7 +542,7 @@ public class DataSeeder implements CommandLineRunner {
                 Customer c = whCust.get(i % whCust.size());
                 invoiceService.create(invNum, now.minusDays((i + 5) % 30), "SALE",
                         "WAREHOUSE", warehouses.get(0).getId(),
-                        "CUSTOMER", c.getId(), null, c.getId(),
+                        "CUSTOMER", c.getId(), null, c.getId(), null,
                         "EGP", "CASH", "Warehouse sale #" + i,
                         List.of(Map.of("productId", warehouseProds.get(i % warehouseProds.size()).getId(), "quantity", i * 5, "unitPrice", 600 + (i * 30)))
                 );
@@ -483,7 +554,7 @@ public class DataSeeder implements CommandLineRunner {
                 Customer c = rtCust.get(i % rtCust.size());
                 invoiceService.create(invNum, now.minusDays(i % 15), "SALE",
                         "RETAIL", retails.get(0).getId(),
-                        "CUSTOMER", c.getId(), null, c.getId(),
+                        "CUSTOMER", c.getId(), null, c.getId(), null,
                         "EGP", "CASH", "Retail sale #" + i,
                         List.of(Map.of("productId", retailProds.get(i % retailProds.get(0).getId() > 0 ? (int)(i % retailProds.size()) : 0).getId(), "quantity", (i % 5) + 1, "unitPrice", 120 + (i * 10)))
                 );
@@ -495,7 +566,7 @@ public class DataSeeder implements CommandLineRunner {
                 Supplier s = allSuppliers.get(i % allSuppliers.size());
                 invoiceService.create(invNum, now.minusDays(i * 3), "PURCHASE",
                         null, null,
-                        "IMPORTER", importers.get(0).getId(), s.getId(), null,
+                        "IMPORTER", importers.get(0).getId(), s.getId(), null, null,
                         "USD", "CASH", "Import shipment #" + i,
                         List.of(Map.of("productId", importerProds.get(0).getId(), "quantity", 200, "unitPrice", 18 + i))
                 );
@@ -506,14 +577,14 @@ public class DataSeeder implements CommandLineRunner {
                 // Sale Return
                 invoiceService.create("RET-SL-" + (5000 + i), now.minusDays(i * 2), "SALE_RETURN",
                         "CUSTOMER", impCust.get(0).getId(),
-                        "IMPORTER", importers.get(0).getId(), null, impCust.get(0).getId(),
+                        "IMPORTER", importers.get(0).getId(), null, impCust.get(0).getId(), null,
                         "EGP", "CASH", "Sale return #" + i,
                         List.of(Map.of("productId", importerProds.get(0).getId(), "quantity", 1, "unitPrice", 1250))
                 );
                 // Purchase Return
                 invoiceService.create("RET-PR-" + (6000 + i), now.minusDays(i * 3), "PURCHASE_RETURN",
                         "IMPORTER", importers.get(0).getId(),
-                        "SUPPLIER", null, allSuppliers.get(0).getId(), null,
+                        "SUPPLIER", null, allSuppliers.get(0).getId(), null, null,
                         "USD", "CASH", "Purchase return #" + i,
                         List.of(Map.of("productId", importerProds.get(0).getId(), "quantity", 3, "unitPrice", 19))
                 );

@@ -9,4 +9,5 @@ public class AuthResponse {
     private String username;
     private String email;
     private java.util.List<java.util.Map<String, String>> globalRoles;
+    private java.util.List<java.util.Map<String, String>> roles;
 }

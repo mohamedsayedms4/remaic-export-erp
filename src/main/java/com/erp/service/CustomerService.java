@@ -7,6 +7,8 @@ import com.erp.repository.redis.CustomerRedisRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 
 import java.util.List;
 
@@ -71,6 +73,11 @@ public class CustomerService {
     }
 
     @Transactional(readOnly = true)
+    public Page<Customer> getByOwner(String ownerType, Long ownerId, Pageable pageable) {
+        return customerRepository.findByOwnerTypeAndOwnerId(ownerType, ownerId, pageable);
+    }
+
+    @Transactional(readOnly = true)
     public Customer get(Long id) {
         return customerRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Customer not found: " + id));
@@ -79,5 +86,10 @@ public class CustomerService {
     @Transactional(readOnly = true)
     public List<Customer> getAll() {
         return customerRepository.findAll();
+    }
+
+    @Transactional(readOnly = true)
+    public Page<Customer> getAll(Pageable pageable) {
+        return customerRepository.findAll(pageable);
     }
 }

@@ -9,6 +9,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import java.util.List;
 
 @RestController
@@ -21,8 +23,10 @@ public class SupplierController {
 
     @GetMapping
     @Operation(summary = "Get all suppliers")
-    public ResponseEntity<List<Supplier>> getAll() {
-        return ResponseEntity.ok(supplierService.getAll());
+    public ResponseEntity<Page<Supplier>> getAll(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size) {
+        return ResponseEntity.ok(supplierService.getAll(PageRequest.of(page, size)));
     }
 
     @GetMapping("/{id}")
@@ -39,10 +43,12 @@ public class SupplierController {
 
     @GetMapping("/by-owner")
     @Operation(summary = "Get suppliers by owner entity (e.g. ownerType=IMPORTER&ownerId=1)")
-    public ResponseEntity<List<Supplier>> getByOwner(
+    public ResponseEntity<Page<Supplier>> getByOwner(
             @RequestParam String ownerType,
-            @RequestParam Long ownerId) {
-        return ResponseEntity.ok(supplierService.getByOwner(ownerType, ownerId));
+            @RequestParam Long ownerId,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size) {
+        return ResponseEntity.ok(supplierService.getByOwner(ownerType, ownerId, PageRequest.of(page, size)));
     }
 
     @PostMapping

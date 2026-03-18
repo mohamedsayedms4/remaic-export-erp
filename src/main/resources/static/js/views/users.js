@@ -15,6 +15,7 @@ window.UsersView = {
           <tbody id="usersBody"><tr><td colspan="6" class="text-center py-3"><div class="spinner spinner-dark"></div></td></tr></tbody>
         </table>
       </div>
+      <div id="usersPagination"></div>
     </div>
 
     <div class="modal-overlay" id="userModal">
@@ -64,14 +65,16 @@ window.UsersView = {
 
   async init() { await AppConfig.load(); await this.load(); },
 
-  async load() {
+  async load(page = 0) {
     const tbody = document.getElementById('usersBody');
     try {
-      this.items = await API.get('/users');
-      if (!this.items.length) { tbody.innerHTML = '<tr><td colspan="6"><div class="empty-state"><i class="fa-solid fa-shield-halved"></i><p>لا يوجد مستخدمون</p></div></td></tr>'; return; }
+      const res = await API.get(`/users?page=${page}&size=20`);
+      this.pageData = res;
+      this.items = res.content || res || [];
+      if (!this.items.length) { tbody.innerHTML = '<tr><td colspan="6"><div class="empty-state"><i class="fa-solid fa-shield-halved"></i><p>لا يوجد مستخدمون</p></div></td></tr>'; UI.renderPagination(this.pageData, 'usersPagination', () => {}); return; }
       tbody.innerHTML = this.items.map((u, i) => `
         <tr>
-          <td class="text-muted">${i+1}</td>
+          <td class="text-muted">${(page * 20) + i + 1}</td>
           <td class="font-bold">${u.username}</td>
           <td class="text-muted">${u.ownerType || '-'}</td>
           <td>${(u.roles || []).map(r => `<span class="badge badge-primary">${r}</span>`).join(' ') || '<span class="badge badge-gray">-</span>'}</td>
@@ -80,6 +83,7 @@ window.UsersView = {
             <button class="btn-icon danger" onclick="UsersView.delete(${u.id})" title="حذف المستخدم"><i class="fa-solid fa-trash"></i></button>
           </td>
         </tr>`).join('');
+      UI.renderPagination(this.pageData, 'usersPagination', (p) => this.load(p));
     } catch(e) { tbody.innerHTML = `<tr><td colspan="6" class="text-center text-danger">${e.message}</td></tr>`; }
   },
 

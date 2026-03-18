@@ -8,6 +8,8 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 
 import java.util.List;
 
@@ -21,8 +23,10 @@ public class EmployeeController {
 
     @GetMapping
     @Operation(summary = "Get all employees")
-    public ResponseEntity<List<Employee>> getAll() {
-        return ResponseEntity.ok(employeeService.getAll());
+    public ResponseEntity<Page<Employee>> getAll(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size) {
+        return ResponseEntity.ok(employeeService.getAll(PageRequest.of(page, size)));
     }
 
     @GetMapping("/{id}")
@@ -33,16 +37,22 @@ public class EmployeeController {
 
     @GetMapping("/owner")
     @Operation(summary = "Get all employees for an entity (ownerType=IMPORTER&ownerId=1)")
-    public ResponseEntity<List<Employee>> getByOwner(@RequestParam String ownerType,
-                                                      @RequestParam Long ownerId) {
-        return ResponseEntity.ok(employeeService.getByOwner(ownerType, ownerId));
+    public ResponseEntity<Page<Employee>> getByOwner(
+            @RequestParam String ownerType,
+            @RequestParam Long ownerId,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size) {
+        return ResponseEntity.ok(employeeService.getByOwner(ownerType, ownerId, PageRequest.of(page, size)));
     }
 
     @GetMapping("/owner/active")
     @Operation(summary = "Get active employees for an entity")
-    public ResponseEntity<List<Employee>> getActiveByOwner(@RequestParam String ownerType,
-                                                            @RequestParam Long ownerId) {
-        return ResponseEntity.ok(employeeService.getActiveByOwner(ownerType, ownerId));
+    public ResponseEntity<Page<Employee>> getActiveByOwner(
+            @RequestParam String ownerType,
+            @RequestParam Long ownerId,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size) {
+        return ResponseEntity.ok(employeeService.getActiveByOwner(ownerType, ownerId, PageRequest.of(page, size)));
     }
 
     @PostMapping

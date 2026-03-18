@@ -13,6 +13,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import java.util.List;
 
 @RestController
@@ -27,8 +29,10 @@ public class EntityController {
 
     @GetMapping("/importers")
     @Operation(summary = "Get all importers")
-    public ResponseEntity<List<Importer>> getAllImporters() {
-        return ResponseEntity.ok(entityService.getAllImporters());
+    public ResponseEntity<Page<Importer>> getAllImporters(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size) {
+        return ResponseEntity.ok(entityService.getAllImporters(PageRequest.of(page, size)));
     }
 
     @GetMapping("/importers/{id}")
@@ -67,8 +71,10 @@ public class EntityController {
 
     @GetMapping("/warehouses")
     @Operation(summary = "Get all warehouses")
-    public ResponseEntity<List<Warehouse>> getAllWarehouses() {
-        return ResponseEntity.ok(entityService.getAllWarehouses());
+    public ResponseEntity<Page<Warehouse>> getAllWarehouses(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size) {
+        return ResponseEntity.ok(entityService.getAllWarehouses(PageRequest.of(page, size)));
     }
 
     @GetMapping("/warehouses/{id}")
@@ -107,8 +113,10 @@ public class EntityController {
 
     @GetMapping("/retail-stores")
     @Operation(summary = "Get all retail stores")
-    public ResponseEntity<List<RetailStore>> getAllRetailStores() {
-        return ResponseEntity.ok(entityService.getAllRetailStores());
+    public ResponseEntity<Page<RetailStore>> getAllRetailStores(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size) {
+        return ResponseEntity.ok(entityService.getAllRetailStores(PageRequest.of(page, size)));
     }
 
     @GetMapping("/retail-stores/{id}")

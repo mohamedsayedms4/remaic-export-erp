@@ -29,10 +29,19 @@ window.InventoryView = {
       </div>
       <div class="table-wrap">
         <table>
-          <thead><tr><th>الصنف</th><th>الكمية</th><th>الحد الأدنى</th><th>سعر البيع</th><th>الحالة</th><th>إجراءات</th></tr></thead>
+          <thead><tr>
+            <th>الصنف</th>
+            <th>الكمية (قطع)</th>
+            <th>التعبئة</th>
+            <th>إجمالي ك</th>
+            <th>سعر البيع</th>
+            <th>الحالة</th>
+            <th>إجراءات</th>
+          </tr></thead>
           <tbody id="invBody"></tbody>
         </table>
       </div>
+      <div id="invPagination"></div>
     </div>
 
     <!-- Add/Edit Modal -->
@@ -124,14 +133,17 @@ window.InventoryView = {
     } catch(e) {}
   },
 
-  async load() {
+  async load(page = 0) {
     const type = document.getElementById('invOwnerType')?.value || 'IMPORTER';
     const ownerId = document.getElementById('invOwnerId')?.value;
     if (!ownerId) return;
     try {
-      this.items = await API.get(`/inventory/owner?ownerType=${type}&ownerId=${ownerId}`);
+      const res = await API.get(`/inventory/owner?ownerType=${type}&ownerId=${ownerId}&page=${page}&size=20`);
+      this.pageData = res;
+      this.items = res.content || [];
       this.filter();
-    } catch(e) { document.getElementById('invBody').innerHTML = '<tr><td colspan="6" class="text-center text-danger">فشل التحميل</td></tr>'; }
+      UI.renderPagination(this.pageData, 'invPagination', (p) => this.load(p));
+    } catch(e) { document.getElementById('invBody').innerHTML = '<tr><td colspan="7" class="text-center text-danger">فشل التحميل</td></tr>'; }
   },
 
   filter() {
@@ -141,15 +153,36 @@ window.InventoryView = {
     if (!rows.length) { tbody.innerHTML = '<tr><td colspan="6"><div class="empty-state"><i class="fa-solid fa-warehouse"></i><p>لا يوجد مخزون</p></div></td></tr>'; return; }
     tbody.innerHTML = rows.map(i => {
       const low = i.quantity <= i.minQuantity;
+      const p = i.product || {};
+      const ctnCount = (p.itemsPerCarton && p.itemsPerCarton > 0) ? Math.floor(i.quantity / p.itemsPerCarton) : 0;
+      const rem = (p.itemsPerCarton && p.itemsPerCarton > 0) ? (i.quantity % p.itemsPerCarton) : 0;
+      
       return `<tr>
-        <td class="font-bold">${i.product?.name || '-'}</td>
-        <td><span style="font-size:1.2rem; font-weight:800; color:${low ? 'var(--danger)' : 'var(--text)'}">${i.quantity}</span></td>
-        <td class="text-muted">${i.minQuantity || 0}</td>
+        <td>
+          <div class="font-bold">${p.name || '-'}</div>
+          <div class="text-xs text-muted">${p.sku || ''}</div>
+        </td>
+        <td>
+           <span style="font-size:1.1rem; font-weight:800; color:${low ? 'var(--danger)' : 'var(--text)'}">${i.quantity}</span>
+           <div class="text-xs text-muted">حد: ${i.minQuantity || 0}</div>
+        </td>
+        <td>
+          <div class="text-xs font-bold text-primary">${p.carton || '—'}</div>
+          <div class="text-xs text-muted">${p.itemsPerCarton || 0} قطعة/ك</div>
+        </td>
+        <td>
+          <div class="badge badge-gray" style="font-size:14px; font-weight:900;">
+            ${ctnCount} <small style="font-weight:400; opacity:0.7">ك</small>
+            ${rem > 0 ? ` + ${rem} <small style="font-weight:400; opacity:0.7">ق</small>` : ''}
+          </div>
+        </td>
         <td class="text-success font-bold">${i.sellingPrice ? UI.money(i.sellingPrice) : '-'}</td>
         <td>${low ? '<span class="badge badge-danger">نفاد قريب</span>' : '<span class="badge badge-success">متوفر</span>'}</td>
         <td>
-          <button class="btn-icon primary" onclick="InventoryView.openAdjust(${i.id}, ${i.quantity})" title="تعديل الكمية"><i class="fa-solid fa-sliders"></i></button>
-          <button class="btn-icon primary" onclick="InventoryView.openEdit(${i.id})" title="تعديل"><i class="fa-solid fa-pen"></i></button>
+          <div class="flex gap-1">
+            <button class="btn-icon primary" onclick="InventoryView.openAdjust(${i.id}, ${i.quantity})" title="تعديل الكمية"><i class="fa-solid fa-sliders"></i></button>
+            <button class="btn-icon primary" onclick="InventoryView.openEdit(${i.id})" title="تعديل"><i class="fa-solid fa-pen"></i></button>
+          </div>
         </td>
       </tr>`;
     }).join('');

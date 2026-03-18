@@ -8,6 +8,8 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 
 import java.util.List;
 
@@ -45,9 +47,16 @@ public class CustomerController {
     }
 
     @GetMapping
-    @Operation(summary = "Get customers by owner")
-    public ResponseEntity<List<Customer>> getByOwner(@RequestParam String ownerType, @RequestParam Long ownerId) {
-        return ResponseEntity.ok(customerService.getByOwner(ownerType, ownerId));
+    @Operation(summary = "Get customers by owner or get all")
+    public ResponseEntity<Page<Customer>> getCustomers(
+            @RequestParam(required = false) String ownerType, 
+            @RequestParam(required = false) Long ownerId,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size) {
+        if (ownerType == null || ownerId == null) {
+            return ResponseEntity.ok(customerService.getAll(PageRequest.of(page, size)));
+        }
+        return ResponseEntity.ok(customerService.getByOwner(ownerType, ownerId, PageRequest.of(page, size)));
     }
 
     @GetMapping("/{id}")

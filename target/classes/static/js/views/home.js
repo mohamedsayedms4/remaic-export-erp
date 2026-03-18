@@ -9,7 +9,7 @@ window.HomeView = {
         </div>`).join('')}
     </div>
 
-    <div style="display:grid; grid-template-columns:1fr 1fr; gap:20px;">
+    <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap:20px;">
       <div class="card">
         <div class="card-header"><h3 class="card-title"><i class="fa-solid fa-coins"></i> أسعار الصرف</h3></div>
         <div class="card-body" id="ratesCard"><div class="empty-state"><div class="spinner spinner-dark"></div></div></div>
@@ -88,7 +88,7 @@ window.HomeView = {
     
     console.log('🔌 Attempting WebSocket connection...');
     // Derived from API_BASE to ensure it points to the backend port (e.g., 8080)
-    const wsUrl = (typeof API_BASE !== 'undefined') ? API_BASE.replace('/api', '/ws') : '/ws';
+    const wsUrl = (typeof API_BASE !== 'undefined') ? API_BASE.replace('/api/v1', '/ws').replace('/api', '/ws') : '/ws';
     const socket = new SockJS(wsUrl);
     this.stompClient = Stomp.over(socket);
     // this.stompClient.debug = null; // Re-enable for debugging
@@ -136,12 +136,12 @@ window.HomeView = {
         <div id="wsStatusDot" style="width:8px; height:8px; border-radius:50%; background:${isConnected ? '#22c55e' : '#ef4444'}; transition:background .3s;"></div>
       </div>
       <div style="display:flex; gap:12px; flex-wrap:wrap;">
-        <div style="flex:1; text-align:center; padding:14px; background:var(--primary-10); border-radius:var(--radius-sm);">
+        <div style="flex:1; min-width:140px; text-align:center; padding:14px; background:var(--primary-10); border-radius:var(--radius-sm);">
           <div class="text-sm text-muted">دولار → جنيه</div>
           <div class="text-2xl font-black text-primary mt-1">${parseFloat(r.usdToEgp || 0).toFixed(2)}</div>
           <div class="text-sm text-muted">${r.usdRateDate || '-'}</div>
         </div>
-        <div style="flex:1; text-align:center; padding:14px; background:rgba(239,68,68,.08); border-radius:var(--radius-sm);">
+        <div style="flex:1; min-width:140px; text-align:center; padding:14px; background:rgba(239,68,68,.08); border-radius:var(--radius-sm);">
           <div class="text-sm text-muted">ريمبي → جنيه</div>
           <div class="text-2xl font-black" style="color:var(--danger); margin-top:4px;">${parseFloat(r.rmbToEgp || 0).toFixed(4)}</div>
           <div class="text-sm text-muted">${r.rmbRateDate || '-'}</div>

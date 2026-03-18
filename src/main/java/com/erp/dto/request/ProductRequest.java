@@ -22,5 +22,11 @@ public class ProductRequest {
     private String primaryCurrency;
     private String unit;
     private String notes;
+
+    // New Fields
+    private String image;
+    private String carton;
+    private Integer itemsPerCarton;
+    private Integer totalCartons;
 }
 

@@ -20,6 +20,7 @@ window.InvoicesView = {
           <tbody id="invBody"></tbody>
         </table>
       </div>
+      <div id="invPagination"></div>
     </div>
 
     <!-- Modal -->
@@ -115,20 +116,26 @@ window.InvoicesView = {
     await this.loadData(params.q);
   },
 
-  async loadData(query, dates) {
+  async loadData(query, dates, page = 0) {
     const tbody = document.getElementById('invBody');
     try {
       const q = query || '';
-      const params = new URLSearchParams({ query: q });
+      const params = new URLSearchParams({ query: q, page: page, size: 20 });
       if (dates?.from) params.append('from', dates.from);
       if (dates?.to) params.append('to', dates.to);
       
-      this.items = await API.get(`/search/invoices?${params.toString()}`);
+      const res = await API.get(`/search/invoices?${params.toString()}`);
+      this.pageData = res;
+      this.items = res.content || res || [];
       this.filter();
+      UI.renderPagination(this.pageData, 'invPagination', (p) => this.loadData(query, dates, p));
     } catch(e) { 
       // Fallback to regular load if search fails
-      this.items = await API.get('/invoices');
+      const res = await API.get(`/invoices?page=${page}&size=20`);
+      this.pageData = res;
+      this.items = res.content || res || [];
       this.filter();
+      UI.renderPagination(this.pageData, 'invPagination', (p) => this.loadData(query, dates, p));
     }
   },
 
@@ -147,7 +154,10 @@ window.InvoicesView = {
         <td><span class="badge badge-info">${this.typeMap[i.type] || i.type}</span></td>
         <td class="text-muted">${i.invoiceDate || '-'}</td>
         <td class="text-muted">${i.supplierName || i.fromType || '-'}</td>
-        <td class="font-bold">${UI.money(i.totalAmount)}</td>
+        <td class="font-bold">
+          ${UI.money(i.totalAmount)}
+          ${i.paidAmount ? `<br><small class="text-muted">مدفوع: ${UI.money(i.paidAmount)}</small><br><small class="text-danger">متبقي: ${UI.money(i.totalAmount - i.paidAmount)}</small>` : ''}
+        </td>
         <td><span class="badge badge-gray">${i.currency}</span></td>
         <td>${UI.badge(i.status || i.paymentStatus, this.statusMap)}</td>
         <td>
@@ -196,14 +206,21 @@ window.InvoicesView = {
 
   addItem() {
     const tbody = document.getElementById('invItemsBody');
-    const opts = this.products.map(p => `<option value="${p.id}" data-egp="${p.importPriceEGP||0}" data-usd="${p.importPriceUSD||0}" data-rmb="${p.importPriceRMB||0}">${p.name}</option>`).join('');
+    const opts = this.products.map(p => {
+        const ctnInfo = p.itemsPerCarton ? ` (${p.totalCartons || 0} كرتونة)` : '';
+        return `<option value="${p.id}" data-egp="${p.importPriceEGP||0}" data-usd="${p.importPriceUSD||0}" data-rmb="${p.importPriceRMB||0}" data-carton="${p.carton||''}" data-ipc="${p.itemsPerCarton||0}">${p.name}${ctnInfo}</option>`;
+    }).join('');
     const tr = document.createElement('tr');
     tr.innerHTML = `
-      <td><select class="form-control item-prod" onchange="InvoicesView.onProdSelect(this)" style="padding:5px;">
-        <option value="">-- الصنف --</option>${opts}</select></td>
-      <td><input type="number" class="form-control item-qty" value="1" min="1" style="padding:5px;width:80px;" onchange="InvoicesView.calcTotal()"></td>
-      <td><input type="number" class="form-control item-price" value="0" step="0.01" style="padding:5px;width:100px;" onchange="InvoicesView.calcTotal()"></td>
-      <td><input type="number" class="form-control item-disc" value="0" step="0.01" style="padding:5px;width:80px;" onchange="InvoicesView.calcTotal()"></td>
+      <td>
+        <select class="form-control item-prod" onchange="InvoicesView.onProdSelect(this)" style="padding:5px;">
+          <option value="">-- الصنف --</option>${opts}
+        </select>
+        <div class="item-carton-info text-xs text-muted mt-1" style="min-height:14px;"></div>
+      </td>
+      <td><input type="number" class="form-control item-qty" value="1" min="1" style="padding:5px;width:70px;" onchange="InvoicesView.calcTotal()"></td>
+      <td><input type="number" class="form-control item-price" value="0" step="0.01" style="padding:5px;width:90px;" onchange="InvoicesView.calcTotal()"></td>
+      <td><input type="number" class="form-control item-disc" value="0" step="0.01" style="padding:5px;width:70px;" onchange="InvoicesView.calcTotal()"></td>
       <td class="item-total font-bold" style="min-width:80px;">0.00</td>
       <td><button class="btn-icon danger" onclick="this.closest('tr').remove();InvoicesView.calcTotal()"><i class="fa-solid fa-xmark"></i></button></td>`;
     tbody.appendChild(tr);
@@ -212,10 +229,19 @@ window.InvoicesView = {
   onProdSelect(sel) {
     const opt = sel.options[sel.selectedIndex];
     const cur = document.getElementById('invCurrency').value;
-    const priceField = sel.closest('tr').querySelector('.item-price');
+    const row = sel.closest('tr');
+    const priceField = row.querySelector('.item-price');
+    const infoArea = row.querySelector('.item-carton-info');
+    
     if (cur === 'USD') priceField.value = opt.dataset.usd || 0;
     else if (cur === 'RMB') priceField.value = opt.dataset.rmb || 0;
     else priceField.value = opt.dataset.egp || 0;
+    
+    if (opt.value) {
+        infoArea.innerHTML = `<i class="fa-solid fa-box text-xs"></i> ${opt.dataset.carton || 'كرتونة'} (${opt.dataset.ipc} قطعة)`;
+    } else {
+        infoArea.innerHTML = '';
+    }
     this.calcTotal();
   },
 
@@ -260,6 +286,7 @@ window.InvoicesView = {
       sourceId: document.getElementById('srcId') ? parseInt(document.getElementById('srcId').value) || null : null,
       destinationType: type === 'IMPORT' ? 'IMPORTER' : (type === 'WHOLESALE' ? 'WAREHOUSE' : (type === 'RETAIL_PURCHASE' ? 'RETAIL' : null)),
       destinationId: document.getElementById('destId') ? parseInt(document.getElementById('destId').value) || null : null,
+      customerName: document.getElementById('custNameInput') ? document.getElementById('custNameInput').value : null,
     };
 
     try {
@@ -285,11 +312,13 @@ window.InvoicesView = {
 
     if (status === 'PARTIAL') {
       const inv = this.items.find(it => it.id === id);
-      const paidStr = prompt(`إجمالي الفاتورة: ${inv.totalAmount} ${inv.currency}\nأدخل المبلغ المدفوع حالياً:`, '0');
+      const paidAlready = inv.paidAmount || 0;
+      const remaining = inv.totalAmount - paidAlready;
+      const paidStr = prompt(`إجمالي الفاتورة: ${inv.totalAmount} ${inv.currency}\nالمبلغ المدفوع مسبقاً: ${paidAlready} ${inv.currency}\nالمتبقي: ${remaining} ${inv.currency}\nأدخل المبلغ المراد سداده حالياً:`, '0');
       if (paidStr === null) return;
       const paid = parseFloat(paidStr);
-      if (isNaN(paid) || paid <= 0 || paid >= inv.totalAmount) {
-        UI.error('مبلغ غير صحيح. يجب أن يكون أكبر من 0 وأقل من الإجمالي');
+      if (isNaN(paid) || paid <= 0 || paid > remaining) {
+        UI.error('مبلغ غير صحيح. يجب أن يكون أكبر من 0 وأقل من أو يساوي المتبقي');
         return;
       }
       body.paidAmount = paid;
@@ -325,27 +354,42 @@ window.InvoicesView = {
     const fmt = n => Number(n || 0).toLocaleString('ar-EG', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     
     let fromName, fromSub, toName, toSub;
+    
+    // Use denormalized names if available, fallback to resolve logic
+    fromName = inv.fromName || inv.supplierName || inv.supplierNameAr || this.typeMap[inv.fromType] || inv.fromType || '—';
+    toName = inv.toName || inv.customerName || inv.customerNameAr || this.typeMap[inv.toType] || inv.toType || '—';
+
     if (inv.type === 'IMPORT') {
-      fromName = inv.supplierName || inv.supplierNameAr || 'مورد خارجي'; fromSub = 'مورد';
-      toName = inv.toName || 'مستورد'; toSub = 'المستورد';
+      fromSub = 'المورد (Supplier)';
+      toSub = 'المستورد (Importer)';
     } else if (inv.type === 'RETAIL_SALE') {
-      fromName = inv.fromName || inv.fromType || 'المحل'; fromSub = 'المصدر';
-      toName = inv.customerName || 'عميل'; toSub = 'العميل';
+      fromSub = 'المحل (Store)';
+      toSub = 'العميل (Customer)';
+    } else if (inv.type === 'WHOLESALE') {
+        fromSub = 'المصدر (Warehouse)';
+        toSub = 'الوجهة (Recipient)';
     } else {
-      fromName = inv.fromName || inv.fromType || '—'; fromSub = 'المصدر';
-      toName = inv.toName || inv.toType || '—'; toSub = 'الوجهة';
+      fromSub = 'المصدر';
+      toSub = 'الوجهة';
     }
 
-    const itemsHtml = (inv.items || []).map((it, i) => `
-      <tr>
-        <td>${i + 1}</td>
-        <td>${it.productName || it.product?.name || '—'}</td>
-        <td>${it.quantity}</td>
-        <td>${fmt(it.unitPrice)} ${inv.currency}</td>
-        <td>${fmt(it.discount)}</td>
-        <td>${fmt(it.subtotal)} ${inv.currency}</td>
-      </tr>
-    `).join('') || '<tr><td colspan="6" style="text-align:center; color:#aaa; padding:16px;">لا توجد بنود</td></tr>';
+    const itemsHtml = (inv.items || []).map((it, i) => {
+      const p = it.product || {};
+      const pack = p.carton ? `${p.carton} (${p.itemsPerCarton} قطعة)` : '—';
+      return `
+        <tr>
+          <td>${i + 1}</td>
+          <td>
+            <div style="font-weight:700;">${it.productName || p.name || '—'}</div>
+            <div style="font-size:10px; color:var(--gray);">${pack}</div>
+          </td>
+          <td>${it.quantity}</td>
+          <td>${fmt(it.unitPrice)} ${inv.currency}</td>
+          <td>${fmt(it.discount)}</td>
+          <td>${fmt(it.subtotal)} ${inv.currency}</td>
+        </tr>
+      `;
+    }).join('') || '<tr><td colspan="6" style="text-align:center; color:#aaa; padding:16px;">لا توجد بنود</td></tr>';
 
     const sub = (inv.items || []).reduce((s, it) => s + (Number(it.subtotal) || 0), 0);
     const disc = Number(inv.totalDiscount) || 0;
@@ -431,7 +475,7 @@ window.InvoicesView = {
   <div class="invoice-page">
     <div class="invoice-header">
       <div class="company-info">
-        <div style="width:60px; height:60px; background:linear-gradient(135deg,#c8a84b,#8a6a1a); border-radius:8px; display:flex; align-items:center; justify-content:center; font-size:28px; font-weight:900; color:#fff;">R</div>
+        <img src="images/logo.png" style="width:60px; height:60px; object-fit:contain;" onerror="this.onerror=null; this.src='https://ui-avatars.com/api/?name=Remarc+Group&background=c8a84b&color=fff'">
         <div class="company-text">
           <div class="name">ريماك جروب</div>
           <div class="sub">للاستيراد والتصدير</div>
@@ -445,10 +489,10 @@ window.InvoicesView = {
     </div>
     
     <div class="meta-bar">
-      <div class="meta-item"><span class="key">النوع</span><span class="val"><span class="badge-type">${this.typeMap[inv.type] || inv.type}</span></span></div>
-      <div class="meta-item"><span class="key">الدفع</span><span class="val">${payMap[inv.paymentMethod] || inv.paymentMethod || '—'}</span></div>
-      <div class="meta-item"><span class="key">العملة</span><span class="val">${inv.currency || 'EGP'}</span></div>
-      <div class="meta-item"><span class="key">الحالة</span><span class="val">${stL}</span></div>
+      <div class="meta-item"><span class="key">النوع (Type)</span><span class="val"><span class="badge-type">${this.typeMap[inv.type] || inv.type}</span></span></div>
+      <div class="meta-item"><span class="key">الدفع (Payment)</span><span class="val">${payMap[inv.paymentMethod] || inv.paymentMethod || '—'}</span></div>
+      <div class="meta-item"><span class="key">العملة (Currency)</span><span class="val">${inv.currency || 'EGP'}</span></div>
+      <div class="meta-item"><span class="key">الحالة (Status)</span><span class="val">${stL}</span></div>
     </div>
     
     <div class="parties">
@@ -478,12 +522,18 @@ window.InvoicesView = {
     
     <div class="totals-section">
       <div class="totals-box">
-        <div class="total-row"><span class="lbl">المجموع الفرعي</span><span class="amt">${fmt(sub)} ${inv.currency}</span></div>
-        <div class="total-row"><span class="lbl">الخصم الإجمالي</span><span class="amt" style="color:#ef4444">- ${fmt(disc)} ${inv.currency}</span></div>
+        <div class="total-row"><span class="lbl">المجموع الفرعي (Subtotal)</span><span class="amt">${fmt(sub)} ${inv.currency}</span></div>
+        <div class="total-row"><span class="lbl">الخصم الإجمالي (Discount)</span><span class="amt" style="color:#ef4444">- ${fmt(disc)} ${inv.currency}</span></div>
         <div class="total-grand">
-          <span class="lbl">الإجمالي النهائي</span>
+          <span class="lbl">الإجمالي النهائي (Grand Total)</span>
           <span class="amt">${fmt(inv.totalAmount)} <span style="font-size:13px;opacity:0.8">${inv.currency}</span></span>
         </div>
+        ${inv.status === 'PARTIAL' || inv.status === 'PENDING' ? `
+        <div style="margin-top:10px; border-top:1px solid #ddd; padding-top:10px;">
+          <div class="total-row"><span class="lbl">المبلغ المدفوع (Paid)</span><span class="amt" style="color:#10b981">${fmt(inv.paidAmount)} ${inv.currency}</span></div>
+          <div class="total-row"><span class="lbl">المبلغ المتبقي (Remaining)</span><span class="amt" style="color:#ef4444; font-size:16px;">${fmt(inv.totalAmount - (inv.paidAmount || 0))} ${inv.currency}</span></div>
+        </div>
+        ` : ''}
       </div>
     </div>
     ${inv.notes ? '<div style="padding:0 24px 20px;"><div class="section-title">ملاحظات</div><div style="background:var(--light); border-right:3px solid var(--gold); padding:10px 14px; font-size:12px; line-height:1.6;">' + inv.notes + '</div></div>' : ''}

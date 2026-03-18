@@ -9,6 +9,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import java.util.List;
 
 @Service
@@ -18,6 +20,7 @@ public class InventoryService {
 
     private final InventoryRepository inventoryRepository;
     private final ProductRepository productRepository;
+    private final ProductService productService;
 
     public Inventory addOrUpdate(InventoryRequest req) {
         Product product = productRepository.findById(req.getProductId())
@@ -37,7 +40,21 @@ public class InventoryService {
         if (req.getSellingPrice() != null) inv.setSellingPrice(req.getSellingPrice());
         if (req.getNotes() != null) inv.setNotes(req.getNotes());
 
-        return inventoryRepository.save(inv);
+        Inventory saved = inventoryRepository.save(inv);
+        updateProductCartons(saved.getProduct());
+        return saved;
+    }
+
+    private void updateProductCartons(Product p) {
+        if (p == null || p.getItemsPerCarton() == null || p.getItemsPerCarton() <= 0) return;
+        
+        // Sum all inventory for this product across all owners
+        List<Inventory> allInv = inventoryRepository.findByProductId(p.getId());
+        int totalQty = allInv.stream().mapToInt(Inventory::getQuantity).sum();
+        
+        p.setTotalCartons(totalQty / p.getItemsPerCarton());
+        productService.calculateTotals(p);
+        productRepository.save(p);
     }
 
     /**
@@ -48,7 +65,9 @@ public class InventoryService {
         int newQty = inv.getQuantity() + delta;
         if (newQty < 0) throw new RuntimeException("Insufficient stock. Available: " + inv.getQuantity());
         inv.setQuantity(newQty);
-        return inventoryRepository.save(inv);
+        Inventory saved = inventoryRepository.save(inv);
+        updateProductCartons(saved.getProduct());
+        return saved;
     }
 
     /**
@@ -62,13 +81,22 @@ public class InventoryService {
     public List<Inventory> getByOwner(String ownerType, Long ownerId) {
         return inventoryRepository.findByOwnerTypeAndOwnerId(ownerType, ownerId);
     }
+    public Page<Inventory> getByOwner(String ownerType, Long ownerId, Pageable pageable) {
+        return inventoryRepository.findByOwnerTypeAndOwnerId(ownerType, ownerId, pageable);
+    }
 
     public List<Inventory> getByProduct(Long productId) {
         return inventoryRepository.findByProductId(productId);
     }
+    public Page<Inventory> getByProduct(Long productId, Pageable pageable) {
+        return inventoryRepository.findByProductId(productId, pageable);
+    }
 
     public List<Inventory> getLowStock(String ownerType, Long ownerId) {
         return inventoryRepository.findLowStock(ownerType, ownerId);
+    }
+    public Page<Inventory> getLowStock(String ownerType, Long ownerId, Pageable pageable) {
+        return inventoryRepository.findLowStock(ownerType, ownerId, pageable);
     }
 
     public Inventory get(Long id) {

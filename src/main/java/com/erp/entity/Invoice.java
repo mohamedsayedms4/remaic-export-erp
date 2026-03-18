@@ -80,6 +80,10 @@ public class Invoice {
     @Column(precision = 15, scale = 2)
     private BigDecimal totalAmountEGP;    // converted to EGP
 
+    @Column(precision = 15, scale = 2)
+    @Builder.Default
+    private BigDecimal paidAmount = BigDecimal.ZERO;
+
     // PENDING | PAID | PARTIAL | CANCELLED
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 30)
@@ -93,6 +97,12 @@ public class Invoice {
 
     @Column(length = 1000)
     private String notes;
+
+    // Denormalized names for better printing and history
+    private String fromName;
+    private String toName;
+    private String supplierName;
+    private String customerName;
 
     @OneToMany(mappedBy = "invoice", cascade = CascadeType.ALL, orphanRemoval = true)
     @Builder.Default

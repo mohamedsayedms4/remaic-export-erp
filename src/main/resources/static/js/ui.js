@@ -73,8 +73,21 @@ window.UI = {
 
   // ── Page loading ──────────────────────────────────
   showPageLoader() {
-    const main = document.getElementById('mainContent');
-    if (main) main.innerHTML = `<div class="empty-state mt-5"><div class="spinner spinner-dark" style="width:40px;height:40px;margin:0 auto;"></div><p class="mt-3">جاري التحميل...</p></div>`;
+    let loader = document.getElementById('globalPageLoader');
+    if (!loader) {
+        loader = document.createElement('div');
+        loader.id = 'globalPageLoader';
+        loader.className = 'modal-overlay open';
+        loader.style.zIndex = '9999';
+        loader.innerHTML = '<div style="display:flex; flex-direction:column; justify-content:center; align-items:center; height:100%;"><div class="spinner" style="width:60px;height:60px;border-width:6px;border-top-color:var(--primary);"></div><h3 style="color:white;margin-top:20px;font-family:sans-serif;">جاري التحميل...</h3></div>';
+        document.body.appendChild(loader);
+    }
+    loader.style.display = 'flex';
+  },
+  
+  hidePageLoader() {
+    const loader = document.getElementById('globalPageLoader');
+    if (loader) loader.style.display = 'none';
   },
 
   // ── Topbar title ─────────────────────────────────
@@ -244,4 +257,44 @@ window.UI = {
       }
     });
   },
+
+  // ── Pagination component ─────────────────────────
+  renderPagination(pageData, containerId, fetchFn) {
+    const container = document.getElementById(containerId);
+    if (!container) return;
+    
+    if (!pageData) {
+      container.innerHTML = '';
+      return;
+    }
+
+    const totalPages = Math.max(1, pageData.totalPages || 1);
+    const number = pageData.number || 0;
+    let html = '<div class="pagination-controls" style="display:flex; justify-content:center; align-items:center; gap:5px; margin-top:20px; flex-wrap:wrap;">';
+    
+    html += `<button class="btn btn-sm ${number === 0 ? 'disabled' : 'btn-outline'}" ${number === 0 ? 'disabled' : ''} data-page="${number - 1}">السابق</button>`;
+    
+    for (let i = 0; i < totalPages; i++) {
+        if (i === 0 || i === totalPages - 1 || (i >= number - 1 && i <= number + 1)) {
+            html += `<button class="btn btn-sm ${i === number ? 'btn-primary' : 'btn-outline'}" data-page="${i}">${i + 1}</button>`;
+        } else if (i === number - 2 || i === number + 2) {
+            html += `<span style="padding: 5px; color: var(--text-color);">...</span>`;
+        }
+    }
+    
+    html += `<button class="btn btn-sm ${number === totalPages - 1 ? 'disabled' : 'btn-outline'}" ${number === totalPages - 1 ? 'disabled' : ''} data-page="${number + 1}">التالي</button>`;
+    
+    html += '</div>';
+    
+    container.innerHTML = html;
+    
+    container.querySelectorAll('button[data-page]').forEach(btn => {
+      btn.onclick = () => {
+        const p = parseInt(btn.getAttribute('data-page'));
+        if (!isNaN(p) && p !== number) {
+          fetchFn(p);
+        }
+      };
+    });
+  }
 };

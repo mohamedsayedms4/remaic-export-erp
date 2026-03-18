@@ -53,6 +53,14 @@ async function navigate() {
   UI.setTitle(route.title);
   UI.setNavActive(route.hash || hash);
   UI.showPageLoader();
+  
+  // Close sidebar on mobile after navigation
+  const sidebar = document.getElementById('sidebar');
+  const overlay = document.getElementById('sidebarOverlay');
+  if (sidebar && sidebar.classList.contains('open')) {
+      sidebar.classList.remove('open');
+      if (overlay) overlay.classList.remove('open');
+  }
 
   try {
     await loadScript(route.script);
@@ -66,6 +74,8 @@ async function navigate() {
     document.getElementById('mainContent').innerHTML =
       `<div class="empty-state"><i class="fa-solid fa-circle-exclamation text-danger"></i><p class="text-danger mt-3">${e.message}</p></div>`;
     console.error(e);
+  } finally {
+    if (UI.hidePageLoader) UI.hidePageLoader();
   }
 }
 

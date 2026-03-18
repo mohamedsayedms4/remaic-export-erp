@@ -9,6 +9,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import java.util.List;
 import java.util.Map;
 import java.util.HashMap;
@@ -24,24 +26,31 @@ public class InventoryController {
 
     @GetMapping("/owner")
     @Operation(summary = "Get inventory for an entity (ownerType=IMPORTER&ownerId=1)")
-    public ResponseEntity<List<Map<String, Object>>> getByOwner(
+    public ResponseEntity<Page<Map<String, Object>>> getByOwner(
             @RequestParam String ownerType,
-            @RequestParam Long ownerId) {
-        return ResponseEntity.ok(inventoryService.getByOwner(ownerType, ownerId).stream().map(this::mapInventory).collect(Collectors.toList()));
+            @RequestParam Long ownerId,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size) {
+        return ResponseEntity.ok(inventoryService.getByOwner(ownerType, ownerId, PageRequest.of(page, size)).map(this::mapInventory));
     }
 
     @GetMapping("/product/{productId}")
     @Operation(summary = "Get all inventory records for a product")
-    public ResponseEntity<List<Map<String, Object>>> getByProduct(@PathVariable Long productId) {
-        return ResponseEntity.ok(inventoryService.getByProduct(productId).stream().map(this::mapInventory).collect(Collectors.toList()));
+    public ResponseEntity<Page<Map<String, Object>>> getByProduct(
+            @PathVariable Long productId,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size) {
+        return ResponseEntity.ok(inventoryService.getByProduct(productId, PageRequest.of(page, size)).map(this::mapInventory));
     }
 
     @GetMapping("/low-stock")
     @Operation(summary = "Get low-stock items for an entity (ownerType=WAREHOUSE&ownerId=1)")
-    public ResponseEntity<List<Map<String, Object>>> getLowStock(
+    public ResponseEntity<Page<Map<String, Object>>> getLowStock(
             @RequestParam String ownerType,
-            @RequestParam Long ownerId) {
-        return ResponseEntity.ok(inventoryService.getLowStock(ownerType, ownerId).stream().map(this::mapInventory).collect(Collectors.toList()));
+            @RequestParam Long ownerId,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size) {
+        return ResponseEntity.ok(inventoryService.getLowStock(ownerType, ownerId, PageRequest.of(page, size)).map(this::mapInventory));
     }
 
     @GetMapping("/{id}")

@@ -11,7 +11,10 @@ import org.springframework.cache.annotation.Caching;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import java.math.BigDecimal;
+import java.util.Optional;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
@@ -28,6 +31,11 @@ public class InvoiceService {
     private final InventoryService inventoryService;
     private final TreasuryService treasuryService;
     private final ExchangeRateService exchangeRateService;
+    private final ImporterRepository importerRepository;
+    private final WarehouseRepository warehouseRepository;
+    private final RetailStoreRepository retailStoreRepository;
+    private final SupplierRepository supplierRepository;
+    private final CustomerRepository customerRepository;
 
     @Caching(evict = {
         @CacheEvict(value = "invoices", allEntries = true),
@@ -37,7 +45,7 @@ public class InvoiceService {
     })
     public Invoice create(String invoiceNumber, LocalDate date, String type,
                           String fromType, Long fromId,
-                          String toType, Long toId, Long supplierId, Long customerId,
+                          String toType, Long toId, Long supplierId, Long customerId, String customerName,
                           String currency, String paymentMethod, String notes,
                           List<Map<String, Object>> items) {
 
@@ -56,6 +64,22 @@ public class InvoiceService {
                 .paymentMethod(paymentMethod)
                 .notes(notes)
                 .build();
+
+        // Resolve names for denormalization (better for printing/history)
+        if (supplierId != null) {
+            supplierRepository.findById(supplierId).ifPresent(s -> invoice.setSupplierName(s.getName()));
+        }
+        if (customerName != null && !customerName.isBlank()) {
+            invoice.setCustomerName(customerName);
+        } else if (customerId != null) {
+            customerRepository.findById(customerId).ifPresent(c -> invoice.setCustomerName(c.getName()));
+        }
+        if (fromType != null && fromId != null) {
+            invoice.setFromName(resolveEntityName(fromType, fromId));
+        }
+        if (toType != null && toId != null) {
+            invoice.setToName(resolveEntityName(toType, toId));
+        }
 
         BigDecimal totalAmount  = BigDecimal.ZERO;
         BigDecimal totalDiscount = BigDecimal.ZERO;
@@ -158,8 +182,26 @@ public class InvoiceService {
         inv.setStatus(newStatus);
         
         if (newStatus == InvoiceStatus.PARTIAL && paidAmount != null) {
-            BigDecimal debtAmount = inv.getTotalAmount().subtract(paidAmount);
-            if (debtAmount.compareTo(BigDecimal.ZERO) > 0) {
+            BigDecimal remainingBefore = inv.getTotalAmount().subtract(inv.getPaidAmount() != null ? inv.getPaidAmount() : BigDecimal.ZERO);
+            if (paidAmount.compareTo(remainingBefore) > 0) {
+                throw new RuntimeException("Payment exceeds remaining invoice amount");
+            }
+            
+            // accumulate paid amount
+            BigDecimal newPaid = (inv.getPaidAmount() != null ? inv.getPaidAmount() : BigDecimal.ZERO).add(paidAmount);
+            inv.setPaidAmount(newPaid);
+            
+            if (newPaid.compareTo(inv.getTotalAmount()) >= 0) {
+                newStatus = InvoiceStatus.PAID;
+                inv.setStatus(newStatus);
+            }
+
+            Optional<Debt> existingDebt = debtService.getByInvoiceId(inv.getId());
+            if (existingDebt.isPresent()) {
+                debtService.pay(existingDebt.get().getId(), paidAmount, inv.getCurrency(), "CASH", LocalDate.now(), "Partial payment for " + inv.getInvoiceNumber(), true);
+            } else {
+                BigDecimal debtAmount = inv.getTotalAmount().subtract(newPaid);
+                if (debtAmount.compareTo(BigDecimal.ZERO) >= 0) {
                 // Determine Debt direction and participants
                 String direction = "RECEIVABLE";
                 String creditorType = inv.getFromType();
@@ -192,6 +234,7 @@ public class InvoiceService {
                 }
             }
         }
+    }
         
         Invoice saved = invoiceRepository.save(inv);
         invoiceRedisRepository.save(saved);
@@ -201,22 +244,37 @@ public class InvoiceService {
     public List<Invoice> getByFromEntity(String fromType, Long fromId) {
         return invoiceRepository.findByFromTypeAndFromId(fromType, fromId);
     }
+    public Page<Invoice> getByFromEntity(String fromType, Long fromId, Pageable pageable) {
+        return invoiceRepository.findByFromTypeAndFromId(fromType, fromId, pageable);
+    }
 
     public List<Invoice> getByToEntity(String toType, Long toId) {
         return invoiceRepository.findByToTypeAndToId(toType, toId);
+    }
+    public Page<Invoice> getByToEntity(String toType, Long toId, Pageable pageable) {
+        return invoiceRepository.findByToTypeAndToId(toType, toId, pageable);
     }
 
     public List<Invoice> getBySupplier(Long supplierId) {
         return invoiceRepository.findBySupplierId(supplierId);
     }
+    public Page<Invoice> getBySupplier(Long supplierId, Pageable pageable) {
+        return invoiceRepository.findBySupplierId(supplierId, pageable);
+    }
 
     public List<Invoice> getByDateRange(LocalDate from, LocalDate to) {
         return invoiceRepository.findByDateRange(from, to);
+    }
+    public Page<Invoice> getByDateRange(LocalDate from, LocalDate to, Pageable pageable) {
+        return invoiceRepository.findByDateRange(from, to, pageable);
     }
 
     @Cacheable(value = "invoices")
     public List<Invoice> getAll() {
         return invoiceRepository.findAll();
+    }
+    public Page<Invoice> getAll(Pageable pageable) {
+        return invoiceRepository.findAll(pageable);
     }
 
     public Invoice get(Long id) {
@@ -233,5 +291,20 @@ public class InvoiceService {
     public void delete(Long id) {
         invoiceRepository.deleteById(id);
         invoiceRedisRepository.deleteById(id);
+    }
+
+    private String resolveEntityName(String type, Long id) {
+        if (type == null || id == null) return null;
+        try {
+            return switch (type.toUpperCase()) {
+                case "IMPORTER" -> importerRepository.findById(id).map(com.erp.entity.Importer::getName).orElse(null);
+                case "WAREHOUSE" -> warehouseRepository.findById(id).map(com.erp.entity.Warehouse::getName).orElse(null);
+                case "RETAIL", "RETAIL_STORE" -> retailStoreRepository.findById(id).map(com.erp.entity.RetailStore::getName).orElse(null);
+                default -> null;
+            };
+        } catch (Exception e) {
+            log.warn("Failed to resolve name for {}:{}", type, id);
+            return null;
+        }
     }
 }

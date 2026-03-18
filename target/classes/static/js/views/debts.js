@@ -41,6 +41,7 @@ window.DebtsView = {
           <tbody id="debtBody"></tbody>
         </table>
       </div>
+      <div id="debtPagination"></div>
     </div>
 
     <div class="modal-overlay" id="debtModal">
@@ -98,12 +99,15 @@ window.DebtsView = {
 
   async init() { await this.load(); },
 
-  async load() {
+  async load(page = 0) {
     const tbody = document.getElementById('debtBody');
     try {
-      this.items = await API.get('/debts');
+      const res = await API.get(`/debts?page=${page}&size=20`);
+      this.pageData = res;
+      this.items = res.content || [];
       this._updateStats();
       this.filter();
+      UI.renderPagination(this.pageData, 'debtPagination', (p) => this.load(p));
     } catch(e) { tbody.innerHTML = '<tr><td colspan="7" class="text-center text-danger">فشل التحميل</td></tr>'; }
   },
 
@@ -197,8 +201,27 @@ window.DebtsView = {
   },
 
   async markPaid(id) {
-    if (!await UI.confirm('تسجيل هذه المديونية كمسددة بالكامل؟')) return;
-    try { await API.patch('/debts/' + id + '/status', { status: 'PAID' }); UI.success('تم تسجيل السداد'); await this.load(); } catch(e) { UI.error(e.message); }
+    const debt = this.items.find(d => d.id === id);
+    const remaining = debt.remainingAmount || 0;
+    const amountStr = prompt(`المبلغ المتبقي: ${UI.money(remaining)} ${debt.currency}\nأدخل المبلغ المراد سداده حالياً:`, remaining);
+    if (amountStr === null) return;
+    const amount = parseFloat(amountStr);
+    if (isNaN(amount) || amount <= 0 || amount > remaining) {
+      UI.error('مبلغ غير صحيح. يجب أن يكون بين 0 و ' + remaining);
+      return;
+    }
+
+    try {
+      await API.post(`/debts/${id}/pay`, {
+        amount: amount,
+        currency: debt.currency,
+        paymentMethod: 'CASH',
+        paymentDate: new Date().toISOString().split('T')[0],
+        notes: 'سداد من شاشة المديونيات'
+      });
+      UI.success('تم تسجيل السداد بنجاح');
+      await this.load();
+    } catch(e) { UI.error(e.message); }
   },
 
   async delete(id) {

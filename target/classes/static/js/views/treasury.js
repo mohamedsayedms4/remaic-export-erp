@@ -40,10 +40,11 @@ window.TreasuryView = {
         <table><thead><tr><th>التاريخ</th><th>الجهة</th><th>النوع</th><th>المبلغ</th><th>الرصيد بعد</th><th>البيان</th></tr></thead>
         <tbody id="stmBody"><tr><td colspan="6" class="text-center text-muted py-3">اختر خزينة ثم اضغط عرض</td></tr></tbody></table>
       </div>
+      <div id="stmPagination"></div>
     </div>
 
     <!-- Deposit / Withdraw -->
-    <div style="display:grid; grid-template-columns:1fr 1fr; gap:20px;">
+    <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap:20px;">
       <div class="card">
         <div class="card-header"><h3 class="card-title text-success"><i class="fa-solid fa-arrow-trend-up"></i> إيداع</h3></div>
         <div class="card-body">
@@ -140,14 +141,15 @@ window.TreasuryView = {
     } catch(e) { el.innerHTML = '<p class="text-danger text-sm">خطأ في التحميل</p>'; }
   },
 
-  async loadStatement() {
+  async loadStatement(page = 0) {
     const trId = document.getElementById('stmTrId')?.value;
     if (!trId) return;
     const tbody = document.getElementById('stmBody');
     tbody.innerHTML = '<tr><td colspan="6" class="text-center"><div class="spinner spinner-dark"></div></td></tr>';
     try {
-      const data = await API.get(`/treasury/${trId}/statement`);
-      const txs = data.transactions || data;
+      const data = await API.get(`/treasury/${trId}/statement?page=${page}&size=20`);
+      this.pageData = data;
+      const txs = data.content || data.transactions || data;
       if (!txs || !txs.length) { tbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted py-3">لا توجد حركات</td></tr>'; return; }
       tbody.innerHTML = txs.map(tx => `
         <tr>
@@ -158,21 +160,24 @@ window.TreasuryView = {
           <td class="font-bold">${UI.money(tx.balanceAfter)}</td>
           <td class="text-muted">${tx.notes || tx.referenceType || '-'}</td>
         </tr>`).join('');
+      UI.renderPagination(this.pageData, 'stmPagination', (p) => this.loadStatement(p));
     } catch(e) { tbody.innerHTML = `<tr><td colspan="6" class="text-center text-danger">${e.message}</td></tr>`; }
   },
 
-  async loadMasterStatement(masterId) {
+  async loadMasterStatement(masterId, page = 0) {
     const tbody = document.getElementById('stmBody');
     tbody.innerHTML = '<tr><td colspan="6" class="text-center"><div class="spinner spinner-dark"></div></td></tr>';
     document.getElementById('stmBody').scrollIntoView({behavior: 'smooth', block: 'center'});
     
     try {
-      const data = await API.get(`/treasury/master/${masterId}/statement`);
-      if (!data.length) { tbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted py-3">لا توجد حركات</td></tr>'; return; }
+      const data = await API.get(`/treasury/master/${masterId}/statement?page=${page}&size=20`);
+      this.pageData = data;
+      const txs = data.content || data;
+      if (!txs || !txs.length) { tbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted py-3">لا توجد حركات</td></tr>'; return; }
       
       const ownerNames = { IMPORTER: 'مستورد', WAREHOUSE: 'مخزن', RETAIL: 'محل' };
       
-      tbody.innerHTML = data.map(tx => {
+      tbody.innerHTML = txs.map(tx => {
         let sourceLabel = '-';
         if (tx.treasury) {
             const t = tx.treasury;
@@ -188,6 +193,7 @@ window.TreasuryView = {
           <td class="text-muted">${tx.notes || tx.referenceType || '-'}</td>
         </tr>`;
       }).join('');
+      UI.renderPagination(this.pageData, 'stmPagination', (p) => this.loadMasterStatement(masterId, p));
     } catch(e) { tbody.innerHTML = `<tr><td colspan="6" class="text-center text-danger">${e.message}</td></tr>`; }
   },
 

@@ -10,6 +10,8 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
@@ -25,24 +27,32 @@ public class CheckController {
 
     @GetMapping
     @Operation(summary = "Get all checks, or filter by owner entity")
-    public ResponseEntity<List<CheckRecord>> getAllOrByOwner(@RequestParam(required = false) String ownerType,
-                                                             @RequestParam(required = false) Long ownerId) {
+    public ResponseEntity<Page<CheckRecord>> getAllOrByOwner(
+            @RequestParam(required = false) String ownerType,
+            @RequestParam(required = false) Long ownerId,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size) {
         if (ownerType != null && ownerId != null) {
-            return ResponseEntity.ok(checkService.getByOwner(ownerType, ownerId));
+            return ResponseEntity.ok(checkService.getByOwner(ownerType, ownerId, PageRequest.of(page, size)));
         }
-        return ResponseEntity.ok(checkService.getAll());
+        return ResponseEntity.ok(checkService.getAll(PageRequest.of(page, size)));
     }
 
     @GetMapping("/supplier/{supplierId}")
     @Operation(summary = "Get checks by supplier ID")
-    public ResponseEntity<List<CheckRecord>> getBySupplier(@PathVariable Long supplierId) {
-        return ResponseEntity.ok(checkService.getBySupplier(supplierId));
+    public ResponseEntity<Page<CheckRecord>> getBySupplier(
+            @PathVariable Long supplierId,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size) {
+        return ResponseEntity.ok(checkService.getBySupplier(supplierId, PageRequest.of(page, size)));
     }
 
     @GetMapping("/due-this-month")
     @Operation(summary = "Get checks due this month")
-    public ResponseEntity<List<CheckRecord>> getDueThisMonth() {
-        return ResponseEntity.ok(checkService.getDueThisMonth());
+    public ResponseEntity<Page<CheckRecord>> getDueThisMonth(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size) {
+        return ResponseEntity.ok(checkService.getDueThisMonth(PageRequest.of(page, size)));
     }
 
     @GetMapping("/{id}")

@@ -76,6 +76,29 @@ public class Product {
     @Column(length = 50)
     private String unit;
 
+    // ─── Image & Packaging ──────────────────────────────────────
+    @Column(length = 500)
+    private String image;
+
+    @Column(length = 150)
+    private String carton; // Carton description/type
+
+    @Column
+    private Integer itemsPerCarton; // Number of pieces in one carton
+
+    @Column
+    private Integer totalCartons; // Total number of cartons in stock
+
+    // ─── Total Inventory Value (Calculated) ─────────────────────
+    @Column(precision = 15, scale = 2)
+    private BigDecimal totalPriceEGP;
+
+    @Column(precision = 15, scale = 4)
+    private BigDecimal totalPriceUSD;
+
+    @Column(precision = 15, scale = 4)
+    private BigDecimal totalPriceRMB;
+
     @Column(nullable = false)
     @Builder.Default
     private Boolean isActive = true;

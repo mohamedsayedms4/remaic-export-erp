@@ -9,6 +9,9 @@ import com.erp.service.AuthService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.transaction.annotation.Transactional;
@@ -31,8 +34,9 @@ public class UserController {
     @GetMapping
     @Transactional
     @Operation(summary = "Get all users with their primary role and entity")
-    public ResponseEntity<List<Map<String, Object>>> getAllUsers() {
-        List<Map<String, Object>> result = adminService.getAllUsers().stream().map(u -> {
+    public ResponseEntity<Page<Map<String, Object>>> getAllUsers(Pageable pageable) {
+        Page<User> pageObjects = adminService.getAllUsers(pageable);
+        List<Map<String, Object>> result = pageObjects.getContent().stream().map(u -> {
             Map<String, Object> map = new HashMap<>();
             map.put("id", u.getId());
             map.put("username", u.getUsername());
@@ -57,7 +61,8 @@ public class UserController {
             return map;
         }).collect(Collectors.toList());
 
-        return ResponseEntity.ok(result);
+        Page<Map<String, Object>> mappedPage = new PageImpl<>(result, pageable, pageObjects.getTotalElements());
+        return ResponseEntity.ok(mappedPage);
     }
 
     @PostMapping

@@ -2,6 +2,9 @@ package com.erp.service;
 
 import com.erp.entity.*;
 import com.erp.repository.*;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.Pageable;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -56,7 +59,7 @@ public class SearchService {
             .forEach(c -> results.add(Map.of("label", c.getName(), "value", c.getCode() != null ? c.getCode() : "", "type", "CUSTOMER", "id", c.getId().toString())));
 
         // Invoices
-        searchInvoices(lowerQuery, from, to, ownerType, ownerId).stream()
+        searchInvoices(lowerQuery, from, to, ownerType, ownerId, org.springframework.data.domain.Pageable.unpaged()).stream()
             .limit(5)
             .forEach(inv -> results.add(Map.of(
                 "label", "فاتورة #" + inv.getInvoiceNumber(),
@@ -93,9 +96,9 @@ public class SearchService {
     /**
      * Search invoices with JPA.
      */
-    public List<Invoice> searchInvoices(String query, LocalDate from, LocalDate to, String toType, Long toId) {
+    public Page<Invoice> searchInvoices(String query, LocalDate from, LocalDate to, String toType, Long toId, Pageable pageable) {
         String lq = query != null ? query.toLowerCase() : null;
-        return invoiceRepository.findAll().stream()
+        List<Invoice> list = invoiceRepository.findAll().stream()
             .filter(inv -> lq == null || lq.isEmpty()
                     || (inv.getInvoiceNumber() != null && inv.getInvoiceNumber().toLowerCase().contains(lq))
                     || (inv.getNotes() != null && inv.getNotes().toLowerCase().contains(lq)))
@@ -104,14 +107,19 @@ public class SearchService {
             .filter(inv -> toType == null || toType.equals(inv.getToType()))
             .filter(inv -> toId == null || toId.equals(inv.getToId()))
             .collect(Collectors.toList());
+            
+        int start = (int) pageable.getOffset();
+        int end = Math.min((start + pageable.getPageSize()), list.size());
+        List<Invoice> content = (start <= end && start < list.size()) ? list.subList(start, end) : new ArrayList<>();
+        return new PageImpl<>(content, pageable, list.size());
     }
 
     /**
      * Search expenses with JPA.
      */
-    public List<Expense> searchExpenses(String query, LocalDate from, LocalDate to, String ownerType, Long ownerId) {
+    public Page<Expense> searchExpenses(String query, LocalDate from, LocalDate to, String ownerType, Long ownerId, Pageable pageable) {
         String lq = query != null ? query.toLowerCase() : null;
-        return expenseRepository.findAll().stream()
+        List<Expense> list = expenseRepository.findAll().stream()
             .filter(exp -> lq == null || lq.isEmpty()
                     || (exp.getCategory() != null && exp.getCategory().toLowerCase().contains(lq))
                     || (exp.getDescription() != null && exp.getDescription().toLowerCase().contains(lq)))
@@ -120,5 +128,10 @@ public class SearchService {
             .filter(exp -> ownerType == null || ownerType.equals(exp.getOwnerType()))
             .filter(exp -> ownerId == null || ownerId.equals(exp.getOwnerId()))
             .collect(Collectors.toList());
+            
+        int start = (int) pageable.getOffset();
+        int end = Math.min((start + pageable.getPageSize()), list.size());
+        List<Expense> content = (start <= end && start < list.size()) ? list.subList(start, end) : new ArrayList<>();
+        return new PageImpl<>(content, pageable, list.size());
     }
 }

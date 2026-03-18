@@ -9,6 +9,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
@@ -60,8 +62,10 @@ public class DebtController {
 
     @GetMapping
     @Operation(summary = "Get all debts in the system")
-    public ResponseEntity<List<Debt>> getAll() {
-        return ResponseEntity.ok(debtService.getAll());
+    public ResponseEntity<Page<Debt>> getAll(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size) {
+        return ResponseEntity.ok(debtService.getAll(PageRequest.of(page, size)));
     }
 
     @GetMapping("/{id}/payments")
@@ -72,26 +76,49 @@ public class DebtController {
 
     @GetMapping("/creditor")
     @Operation(summary = "Get debts by creditor type and ID")
-    public ResponseEntity<List<Debt>> getByCreditor(@RequestParam String type, @RequestParam Long id) {
-        return ResponseEntity.ok(debtService.getByCreditor(type, id));
+    public ResponseEntity<Page<Debt>> getByCreditor(
+            @RequestParam String type, 
+            @RequestParam Long id,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size) {
+        return ResponseEntity.ok(debtService.getByCreditor(type, id, PageRequest.of(page, size)));
     }
 
     @GetMapping("/debtor")
     @Operation(summary = "Get debts by debtor type and ID")
-    public ResponseEntity<List<Debt>> getByDebtor(@RequestParam String type, @RequestParam Long id) {
-        return ResponseEntity.ok(debtService.getByDebtor(type, id));
+    public ResponseEntity<Page<Debt>> getByDebtor(
+            @RequestParam String type, 
+            @RequestParam Long id,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size) {
+        return ResponseEntity.ok(debtService.getByDebtor(type, id, PageRequest.of(page, size)));
     }
 
     @GetMapping("/supplier/{supplierId}")
     @Operation(summary = "Get debts by supplier")
-    public ResponseEntity<List<Debt>> getBySupplier(@PathVariable Long supplierId) {
-        return ResponseEntity.ok(debtService.getBySupplier(supplierId));
+    public ResponseEntity<Page<Debt>> getBySupplier(
+            @PathVariable Long supplierId,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size) {
+        return ResponseEntity.ok(debtService.getBySupplier(supplierId, PageRequest.of(page, size)));
     }
 
     @GetMapping("/status/{status}")
     @Operation(summary = "Get debts by status")
-    public ResponseEntity<List<Debt>> getByStatus(@PathVariable String status) {
-        return ResponseEntity.ok(debtService.getByStatus(status));
+    public ResponseEntity<Page<Debt>> getByStatus(
+            @PathVariable String status,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size) {
+        return ResponseEntity.ok(debtService.getByStatus(status, PageRequest.of(page, size)));
+    }
+
+    @PatchMapping("/{id}/status")
+    @Operation(summary = "Update debt status (PENDING|PAID|PARTIAL|OVERDUE)")
+    public ResponseEntity<String> updateStatus(@PathVariable Long id,
+                                               @RequestBody Map<String, Object> body) {
+        String status = body.get("status").toString();
+        debtService.updateStatus(id, status);
+        return ResponseEntity.ok("Debt status updated");
     }
 
     @DeleteMapping("/{id}")

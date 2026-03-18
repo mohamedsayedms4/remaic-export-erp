@@ -89,10 +89,31 @@ window.ReportsView = {
     </div>`;
   },
 
-  async init() {
+  async init(params) {
+    this.params = params || {};
     await this.loadSuppliers();
     await this.loadCustomerOwners();
-    this.showTab(1);
+    
+    const tabToWait = this.params.tab ? parseInt(this.params.tab) : 1;
+    this.showTab(tabToWait);
+    
+    if (this.params.supplierId && tabToWait === 1) {
+        document.getElementById('repSupplierId').value = this.params.supplierId;
+        setTimeout(() => this.loadSupplierStatement(), 200);
+    }
+    
+    if (this.params.customerId && tabToWait === 2) {
+        if (this.params.ownerType) {
+            document.getElementById('repCustType').value = this.params.ownerType;
+            await this.loadCustomerOwners();
+        }
+        if (this.params.ownerId) {
+            document.getElementById('repCustOwner').value = this.params.ownerId;
+            await this.loadCustomersList();
+        }
+        document.getElementById('repCustomerId').value = this.params.customerId;
+        setTimeout(() => this.loadCustomerStatement(), 200);
+    }
   },
 
   showTab(n) {
